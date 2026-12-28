@@ -1,0 +1,71 @@
+[
+  {
+    "id": "esa-antenna",
+    "group": "models",
+    "title": "Flat-panel satellite antenna",
+    "description": "A concept Ku-band user terminal on its stand. The panel steers its beams electronically, so it can follow satellites without moving.",
+    "alt": "A square flat antenna panel tilted back on a single-column stand",
+    "tool": "Autodesk Inventor and Blender",
+    "dimensions": { "width": 1.06, "height": 1.502, "depth": 0.829 },
+    "usdz": true,
+    "defaultScale": 1,
+    "cameraOrbit": "30deg 75deg auto"
+  },
+  {
+    "id": "leo-satellite",
+    "group": "models",
+    "title": "Low Earth orbit satellite",
+    "description": "A concept communications satellite. A single long solar wing powers a flat, compact body.",
+    "alt": "A satellite with a flat white and gold body and one long solar wing",
+    "tool": "Blender",
+    "dimensions": { "width": 13.783, "height": 1.041, "depth": 2.45 },
+    "defaultScale": 0.1,
+    "cameraOrbit": "35deg 62deg auto"
+  },
+  {
+    "id": "earth-observation-satellite",
+    "group": "models",
+    "title": "Earth observation satellite",
+    "description": "A concept imaging satellite. The large telescope under the body looks down at Earth from a 550 km orbit.",
+    "alt": "A satellite with two solar wings and a large telescope pointing down",
+    "tool": "Blender",
+    "dimensions": { "width": 9.34, "height": 3.029, "depth": 1.553 },
+    "defaultScale": 0.1,
+    "cameraOrbit": "35deg 78deg auto"
+  },
+  {
+    "id": "space-data-center",
+    "group": "models",
+    "title": "Space data center",
+    "description": "A concept orbital data center. Solar wings power the computers inside, and side radiators release their heat into space.",
+    "alt": "A large satellite with solar wings and radiator panels arranged in a cross",
+    "tool": "Blender",
+    "dimensions": { "width": 14.16, "height": 3.835, "depth": 6.2 },
+    "defaultScale": 0.1,
+    "cameraOrbit": "35deg 68deg auto"
+  },
+  {
+    "id": "cube-1m",
+    "group": "calibration",
+    "title": "1 m calibration cube",
+    "description": "Place it on your floor and check it with a tape measure. Every edge is 100 cm, and each orange or white mark is 10 cm long.",
+    "alt": "A cube with a ruler band of 10 centimetre marks around every face",
+    "tool": "Script",
+    "dimensions": { "width": 1, "height": 1, "depth": 1 },
+    "usdz": true,
+    "defaultScale": 1,
+    "cameraOrbit": "35deg 68deg auto"
+  },
+  {
+    "id": "cube-100mm",
+    "group": "calibration",
+    "title": "100 mm calibration cube",
+    "description": "A desk-sized check. Every edge is 100 mm, and each orange or white mark is 10 mm long.",
+    "alt": "A small cube with a ruler band of 10 millimetre marks around every face",
+    "tool": "Script",
+    "dimensions": { "width": 0.1, "height": 0.1, "depth": 0.1 },
+    "usdz": true,
+    "defaultScale": 1,
+    "cameraOrbit": "35deg 68deg auto"
+  }
+]
