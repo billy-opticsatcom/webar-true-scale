@@ -52,13 +52,20 @@ export function isInAppBrowser(userAgent: string): boolean {
   );
 }
 
-export type ArProblem = 'in-app-browser' | 'desktop' | 'ios-unsupported' | 'android-unsupported';
+export type ArProblem =
+  | 'in-app-browser'
+  | 'desktop'
+  | 'ios-unsupported'
+  | 'android-unsupported'
+  | 'android-scale';
 
-export function explainMissingAr(device: DeviceInfo): ArProblem {
+export function explainMissingAr(device: DeviceInfo, modes: ArMode[]): ArProblem {
   const platform = detectPlatform(device);
   if (platform === 'desktop') return 'desktop';
   if (isInAppBrowser(device.userAgent)) return 'in-app-browser';
-  return platform === 'ios' ? 'ios-unsupported' : 'android-unsupported';
+  if (platform === 'ios') return 'ios-unsupported';
+  // Without WebXR, Android still has Scene Viewer, but only at 100%.
+  return modes.includes('scene-viewer') ? 'android-unsupported' : 'android-scale';
 }
 
 /** Which viewer model-viewer should pick: the first allowed mode the device supports. */

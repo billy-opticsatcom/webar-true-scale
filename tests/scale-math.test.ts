@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatDimensions, scaleDimensions, sizeWarning } from '../src/core/dimensions.ts';
-import { isTrueSize, percentToFactor, ratioToFactor, SCALE_PRESETS } from '../src/core/scale.ts';
+import { formatDimensions, formatFootprint, scaleDimensions, sizeWarning } from '../src/core/dimensions.ts';
+import { factorToPercent, isTrueSize, parsePercent, percentToFactor, ratioToFactor, SCALE_PRESETS } from '../src/core/scale.ts';
 import { toMeters } from '../src/core/units.ts';
 
 const cube = (edge: number) => ({ width: edge, height: edge, depth: edge });
@@ -34,7 +34,21 @@ describe('scale', () => {
   });
 });
 
+describe('percent input', () => {
+  it.each([['10', 10], [' 12,5 % ', 12.5], ['12,5', 12.5], ['50%', 50], ['0', null], ['-5', null], ['abc', null], ['', null], [null, null], ['1001', null]])(
+    'reads %s as %s', (input, expected) => expect(parsePercent(input)).toBe(expected),
+  );
+  it('round-trips presets without noise', () => {
+    expect(SCALE_PRESETS.map((n) => factorToPercent(ratioToFactor(n)))).toEqual(['100', '50', '20', '10', '5', '2', '1']);
+  });
+});
+
 describe('dimensions', () => {
+  it('rounds the floor area up', () => {
+    expect(formatFootprint({ width: 1.378, height: 0.1, depth: 0.245 })).toBe('1.4 × 0.3 m');
+    expect(formatFootprint(cube(1))).toBe('1.0 × 1.0 m');
+    expect(formatFootprint(cube(0.1))).toBe('10 × 10 cm');
+  });
   it('shows a 100 mm STL loaded as mm as 100 × 100 × 100 mm', () => {
     expect(formatDimensions(cube(toMeters(100, 'mm')))).toEqual({
       width: '100', height: '100', depth: '100', unit: 'mm',

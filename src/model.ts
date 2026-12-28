@@ -1,0 +1,242 @@
+import type { ModelViewerElement } from '@google/model-viewer';
+import {
+  applyTestOverride, chooseArSettings, detectPlatform, expectedMode, explainMissingAr,
+} from './core/ar-support.ts';
+import { formatDimensions, formatFootprint, scaleDimensions } from './core/dimensions.ts';
+import { modelFolder, models } from './core/models.ts';
+import {
+  factorToPercent, parsePercent, percentToFactor, ratioToFactor, SCALE_PRESETS,
+} from './core/scale.ts';
+import { text } from './text/en.ts';
+import { escapeHtml } from './ui/html.ts';
+import { loadModelViewer } from './ui/model-viewer.ts';
+import './styles/main.css';
+
+const base = import.meta.env.BASE_URL;
+const t = text.model;
+const model = models.find(({ id }) => id === document.body.dataset.model)!;
+const folder = modelFolder(base, model.id);
+const platform = detectPlatform(navigator);
+const query = new URLSearchParams(location.search);
+/** `?usdz=generated` makes the iPhone file in the page, to compare the size lock. */
+const readyUsdz = model.usdz && query.get('usdz') !== 'generated' ? `${folder}model.usdz` : undefined;
+const showDetails = model.group === 'calibration' || query.has('ar') || query.has('usdz');
+
+const linkedPercent = parsePercent(query.get('scale'));
+let factor = linkedPercent === null ? model.defaultScale : percentToFactor(linkedPercent);
+
+const SIDES = ['width', 'height', 'depth'] as const;
+
+const app = document.querySelector<HTMLElement>('#app')!;
+app.className = 'model-page';
+app.innerHTML = `
+  <header class="site"><a class="brand" href="${base}">${text.siteName}</a><a href="${base}">${t.back}</a></header>
+  <main>
+    <model-viewer
+      src="${folder}model.glb" poster="${folder}poster.webp" alt="${escapeHtml(model.alt)}" ar
+      camera-controls touch-action="pan-y" camera-orbit="${model.cameraOrbit ?? '35deg 68deg auto'}"
+      shadow-intensity="0.8" shadow-softness="0.7" interaction-prompt="none">
+      <span slot="ar-button"></span>
+    </model-viewer>
+    <section class="panel">
+      <h1>${escapeHtml(model.title)}</h1>
+      <p class="intro">${escapeHtml(model.description)}</p>
+      <dl class="dimensions" aria-live="polite">
+        ${SIDES.map((side) => `<div><dt>${t[side]}</dt><dd data-side="${side}"></dd></div>`).join('')}
+      </dl>
+      <fieldset>
+        <legend>${t.scaleTitle}</legend>
+        <div class="chips">
+          ${SCALE_PRESETS.map(
+            (n) => `<label><input type="radio" name="scale" value="${n}" /><span>${n === 1 ? t.trueSize : `1:${n}`}</span></label>`,
+          ).join('')}
+        </div>
+        <label class="custom">${t.customLabel}
+          <input type="text" inputmode="decimal" autocomplete="off" aria-describedby="scale-help" />
+        </label>
+        <p id="scale-help" class="hint"></p>
+        <label class="check"><input type="checkbox" data-control="resizable" />${t.resizable}</label>
+        <p class="hint">${t.resizableHint}</p>
+      </fieldset>
+      <fieldset>
+        <legend>${t.placementTitle}</legend>
+        <div class="chips">
+          <label><input type="radio" name="placement" value="floor" checked /><span>${t.placementFloor}</span></label>
+          <label><input type="radio" name="placement" value="wall" /><span>${t.placementWall}</span></label>
+        </div>
+      </fieldset>
+      <div class="qr" hidden>
+        <img alt="${t.qrAlt}" width="132" height="132" />
+        <div><h2>${t.qrTitle}</h2><p>${t.qrBody}</p></div>
+      </div>
+      <p class="hint">${escapeHtml(t.madeWith(model.tool))}</p>
+      <details ${showDetails ? '' : 'hidden'}>
+        <summary>${text.details.title}</summary>
+        <dl>
+          <div><dt>${text.details.viewer}</dt><dd data-detail="viewer"></dd></div>
+          <div><dt>${text.details.iphoneFile}</dt><dd data-detail="usdz"></dd></div>
+          <div><dt>${text.details.status}</dt><dd data-detail="status">${text.details.statusIdle}</dd></div>
+          <div><dt>${text.details.browser}</dt><dd>${escapeHtml(navigator.userAgent)}</dd></div>
+        </dl>
+      </details>
+      <div class="ar-bar">
+        <p class="notice" role="status" hidden></p>
+        <button type="button" hidden>${t.viewInSpace}</button>
+      </div>
+    </section>
+  </main>`;
+
+const find = <T extends Element = HTMLElement>(selector: string) => app.querySelector<T>(selector)!;
+const viewer = find<ModelViewerElement>('model-viewer');
+const notice = find('.notice');
+const arButton = find<HTMLButtonElement>('.ar-bar button');
+const customInput = find<HTMLInputElement>('.custom input');
+const scaleHelp = find('#scale-help');
+const resizable = find<HTMLInputElement>('[data-control="resizable"]');
+
+let webxrSupported = false;
+let viewerReady = false;
+let arRequested = false;
+let updateNumber = 0;
+
+function showNotice(message: string): void {
+  notice.textContent = message;
+  notice.hidden = message === '';
+}
+
+/** model-viewer checks the device asynchronously and has no event for the answer. */
+async function waitForAr(timeoutMs = 3000): Promise<boolean> {
+  const deadline = performance.now() + timeoutMs;
+  while (!viewer.canActivateAR && performance.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return viewer.canActivateAR;
+}
+
+function showSize(): void {
+  const size = scaleDimensions(model.dimensions, factor);
+  const shown = formatDimensions(size);
+  for (const side of SIDES) find(`[data-side="${side}"]`).textContent = `${shown[side]} ${shown.unit}`;
+  scaleHelp.textContent = t.footprint(formatFootprint(size));
+  customInput.removeAttribute('aria-invalid');
+  for (const input of app.querySelectorAll<HTMLInputElement>('[name="scale"]')) {
+    input.checked = Math.abs(ratioToFactor(Number(input.value)) - factor) < 1e-9;
+  }
+  if (document.activeElement !== customInput) customInput.value = factorToPercent(factor);
+}
+
+/** Keeps the address in step, so a shared link or QR code opens at the same size. */
+function updateLink(): void {
+  const url = new URL(location.href);
+  if (Math.abs(factor - model.defaultScale) < 1e-9) url.searchParams.delete('scale');
+  else url.searchParams.set('scale', factorToPercent(factor));
+  history.replaceState(null, '', url);
+}
+
+async function updateAr(): Promise<void> {
+  const current = ++updateNumber;
+  const settings = chooseArSettings({ source: 'gallery', factor, iosSrc: readyUsdz });
+  const modes = applyTestOverride(settings.modes, location.search);
+  const forced = modes.length < settings.modes.length;
+
+  viewer.setAttribute('ar-modes', modes.join(' '));
+  viewer.setAttribute('ar-scale', resizable.checked ? 'auto' : 'fixed');
+  viewer.setAttribute('ar-placement', find<HTMLInputElement>('[name="placement"]:checked').value);
+  viewer.setAttribute('scale', `${factor} ${factor} ${factor}`);
+  if (settings.iosSrc) viewer.setAttribute('ios-src', settings.iosSrc);
+  else viewer.removeAttribute('ios-src');
+  if (viewerReady) void viewer.updateFraming();
+
+  const mode = expectedMode(modes, platform, webxrSupported);
+  find('[data-detail="viewer"]').textContent =
+    (mode ? text.details.viewers[mode] : text.details.none) + (forced ? ` (${text.details.forced})` : '');
+  find('[data-detail="usdz"]').textContent = settings.iosSrc ? text.details.readyMade : text.details.generated;
+
+  if (!viewerReady) return;
+  // A computer has no AR to wait for, so offer the phone link straight away.
+  if (platform === 'desktop' && mode === null) return showQrCode(current);
+  const available = mode !== null && (await waitForAr());
+  if (current !== updateNumber) return;
+  arButton.hidden = !available;
+  showNotice(available ? '' : text.problems[explainMissingAr(navigator, modes)]);
+}
+
+async function showQrCode(current: number): Promise<void> {
+  const { toDataURL } = await import('qrcode');
+  const image = await toDataURL(location.href, { margin: 2, width: 264 });
+  if (current !== updateNumber) return;
+  find<HTMLImageElement>('.qr img').src = image;
+  find('.qr').hidden = false;
+}
+
+function setFactor(next: number): void {
+  factor = next;
+  showSize();
+  updateLink();
+  void updateAr();
+}
+
+for (const input of app.querySelectorAll<HTMLInputElement>('[name="scale"]')) {
+  input.addEventListener('change', () => setFactor(ratioToFactor(Number(input.value))));
+}
+for (const input of app.querySelectorAll('[name="placement"], [data-control="resizable"]')) {
+  input.addEventListener('change', () => void updateAr());
+}
+customInput.addEventListener('input', () => {
+  const percent = parsePercent(customInput.value);
+  if (percent !== null) return setFactor(percentToFactor(percent));
+  customInput.setAttribute('aria-invalid', 'true');
+  scaleHelp.textContent = t.customInvalid;
+});
+customInput.addEventListener('blur', showSize);
+
+viewer.addEventListener('error', () => showNotice(t.loadFailed));
+viewer.addEventListener('ar-status', (event) => {
+  const { status } = (event as CustomEvent<{ status: string }>).detail;
+  find('[data-detail="status"]').textContent = status;
+  // model-viewer also reports "failed" when a setting change removes an AR mode.
+  if (status === 'failed' && arRequested) showNotice(t.arFailed);
+  if (status === 'failed' || status === 'not-presenting') arRequested = false;
+});
+
+arButton.addEventListener('click', async () => {
+  showNotice('');
+  arRequested = true;
+  arButton.disabled = true;
+  arButton.textContent = t.openingAr;
+  try {
+    // Must start directly inside the tap: browsers refuse to open AR otherwise.
+    await viewer.activateAR();
+  } catch (error) {
+    console.error(error);
+    showNotice(t.arFailed);
+  } finally {
+    arButton.disabled = false;
+    arButton.textContent = t.viewInSpace;
+  }
+});
+
+async function supportsWebXrAr(): Promise<boolean> {
+  try {
+    return (await navigator.xr?.isSessionSupported('immersive-ar')) ?? false;
+  } catch {
+    return false;
+  }
+}
+
+async function start(): Promise<void> {
+  showSize();
+  void updateAr();
+  [webxrSupported] = await Promise.all([supportsWebXrAr(), loadModelViewer()]);
+  viewerReady = true;
+  await updateAr();
+}
+
+start().catch((error: unknown) => {
+  console.error(error);
+  showNotice(t.loadFailed);
+});
+
+if (import.meta.env.DEV && query.has('capture')) {
+  void import('./ui/capture.ts').then(({ capture }) => capture(viewer, model.id));
+}

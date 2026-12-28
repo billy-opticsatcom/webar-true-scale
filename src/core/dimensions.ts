@@ -44,3 +44,13 @@ export function formatDimensions(d: Dimensions): {
     unit: useMeters ? 'm' : 'mm',
   };
 }
+
+/** Floor area a model covers, such as "1.4 × 0.4 m". Rounded up, so it always fits. */
+export function formatFootprint(d: Dimensions): string {
+  const useMeters = Math.max(d.width, d.depth) >= 1 - TOLERANCE;
+  const step = useMeters ? 0.1 : 0.01;
+  const up = (meters: number) => Math.ceil(meters / step - TOLERANCE) * step;
+  return useMeters
+    ? `${up(d.width).toFixed(1)} × ${up(d.depth).toFixed(1)} m`
+    : `${Math.round(up(d.width) * 100)} × ${Math.round(up(d.depth) * 100)} cm`;
+}

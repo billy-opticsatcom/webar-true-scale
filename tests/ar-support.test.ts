@@ -44,11 +44,14 @@ describe('device detection', () => {
     expect(detectPlatform(device(UA.mac, 0))).toBe('desktop');
   });
   it('explains why AR is missing', () => {
-    expect(explainMissingAr(device(UA.windows, 0))).toBe('desktop');
-    expect(explainMissingAr(device(UA.iphone))).toBe('ios-unsupported');
-    expect(explainMissingAr(device(UA.iphoneInstagram))).toBe('in-app-browser');
-    expect(explainMissingAr(device(UA.android))).toBe('android-unsupported');
-    expect(explainMissingAr(device(UA.androidWebview))).toBe('in-app-browser');
+    const all = chooseArSettings({ source: 'gallery', factor: 1 }).modes;
+    expect(explainMissingAr(device(UA.windows, 0), all)).toBe('desktop');
+    expect(explainMissingAr(device(UA.iphone), all)).toBe('ios-unsupported');
+    expect(explainMissingAr(device(UA.iphoneInstagram), all)).toBe('in-app-browser');
+    expect(explainMissingAr(device(UA.android), all)).toBe('android-unsupported');
+    expect(explainMissingAr(device(UA.androidWebview), all)).toBe('in-app-browser');
+    const scaled = chooseArSettings({ source: 'gallery', factor: 0.1 }).modes;
+    expect(explainMissingAr(device(UA.android), scaled)).toBe('android-scale');
   });
   it('predicts the viewer that opens', () => {
     const all = chooseArSettings({ source: 'gallery', factor: 1 }).modes;
