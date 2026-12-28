@@ -15,7 +15,7 @@ export interface ArSettings {
 export function chooseArSettings(input: {
   source: 'gallery' | 'local-file';
   factor: number;
-  iosSrc?: string;
+  iosSrc?: string | undefined;
 }): ArSettings {
   if (input.source === 'gallery' && isTrueSize(input.factor)) {
     return { modes: ['webxr', 'scene-viewer', 'quick-look'], iosSrc: input.iosSrc };

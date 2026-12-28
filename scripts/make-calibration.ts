@@ -5,6 +5,8 @@
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { Document, NodeIO } from '@gltf-transform/core';
+import { USDZExporter } from 'three/addons/exporters/USDZExporter.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 type Vec3 = [number, number, number];
 type Surface = 'frame' | 'mark' | 'panel';
@@ -93,12 +95,25 @@ export function buildCube(edge: number, name: string): Document {
   return doc;
 }
 
+/**
+ * A real file for iPhone. The size lock failed in a phone test with a USDZ generated
+ * in the page, a path with a history of iOS bugs (WebKit 226265). Under test.
+ */
+export async function toUsdz(glb: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
+  const { scene } = await new GLTFLoader().parseAsync(glb.slice().buffer, '');
+  scene.updateMatrixWorld(true);
+  return new USDZExporter().parseAsync(scene);
+}
+
 if (import.meta.main) {
   for (const [id, edge] of [['cube-1m', 1], ['cube-100mm', 0.1]] as const) {
     const folder = new URL(`../public/models/${id}/`, import.meta.url);
     await mkdir(folder, { recursive: true });
     const glb = await new NodeIO().writeBinary(buildCube(edge, id));
+    const usdz = await toUsdz(glb);
     await writeFile(new URL('model.glb', folder), glb);
-    console.log(`${id}: ${edge} m edge, ${(glb.byteLength / 1024).toFixed(0)} KB`);
+    await writeFile(new URL('model.usdz', folder), usdz);
+    const kb = (bytes: Uint8Array) => `${(bytes.byteLength / 1024).toFixed(0)} KB`;
+    console.log(`${id}: ${edge} m edge, GLB ${kb(glb)}, USDZ ${kb(usdz)}`);
   }
 }

@@ -6,7 +6,14 @@ import { formatDimensions } from './core/dimensions.ts';
 import { text } from './text/en.ts';
 import './styles/main.css';
 
-const settings = chooseArSettings({ source: 'gallery', factor: 1 });
+const modelFolder = `${import.meta.env.BASE_URL}models/cube-1m/`;
+/** Testing aid: `?usdz=generated` makes the iPhone file in the page, to compare the size lock. */
+const generateUsdz = new URLSearchParams(location.search).get('usdz') === 'generated';
+const settings = chooseArSettings({
+  source: 'gallery',
+  factor: 1,
+  iosSrc: generateUsdz ? undefined : `${modelFolder}model.usdz`,
+});
 const modes = applyTestOverride(settings.modes, location.search);
 const forced = modes.length < settings.modes.length;
 const platform = detectPlatform(navigator);
@@ -15,7 +22,8 @@ document.title = text.pageTitle;
 const app = document.querySelector<HTMLElement>('#app')!;
 app.innerHTML = `
   <model-viewer
-    src="${import.meta.env.BASE_URL}models/cube-1m/model.glb"
+    src="${modelFolder}model.glb"
+    ${settings.iosSrc ? `ios-src="${settings.iosSrc}"` : ''}
     alt="${text.modelAlt}"
     ar ar-modes="${modes.join(' ')}" ar-scale="fixed" ar-placement="floor"
     camera-controls touch-action="pan-y" camera-orbit="35deg 68deg auto"
@@ -40,6 +48,7 @@ app.innerHTML = `
       <summary>${text.detailsTitle}</summary>
       <dl>
         <div><dt>${text.detailsViewer}</dt><dd data-detail="viewer"></dd></div>
+        <div><dt>${text.detailsUsdz}</dt><dd>${settings.iosSrc ? text.usdzFile : text.usdzGenerated}</dd></div>
         <div><dt>${text.detailsStatus}</dt><dd data-detail="status">${text.statusIdle}</dd></div>
         <div><dt>${text.detailsBrowser}</dt><dd data-detail="browser"></dd></div>
       </dl>

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { getBounds, NodeIO } from '@gltf-transform/core';
 import { describe, expect, it } from 'vitest';
@@ -14,6 +15,25 @@ describe.each([
     const { min, max } = getBounds(root.listScenes()[0]!);
     [-edge / 2, 0, -edge / 2].forEach((value, k) => expect(min[k]).toBeCloseTo(value, 6));
     [edge / 2, edge, edge / 2].forEach((value, k) => expect(max[k]).toBeCloseTo(value, 6));
+  });
+
+  it('has an iPhone USDZ of the same size', () => {
+    const usdz = readFileSync(path.replace(/glb$/, 'usdz')).toString('latin1');
+    expect(usdz).toContain('metersPerUnit = 1\n');
+    // Only identity transforms, so the point range below is the real size.
+    for (const [, matrix] of usdz.matchAll(/xformOp:transform = (.*)/g)) {
+      expect(matrix).toBe('( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )');
+    }
+    const points = [...usdz.matchAll(/point3f\[\] points = \[(.*?)\]/g)].flatMap(([, list]) =>
+      [...list!.matchAll(/\(([^)]*)\)/g)].map(([, p]) => p!.split(',').map(Number)),
+    );
+    expect(points.length).toBeGreaterThan(0);
+    const range = [0, 1, 2].map((k) => {
+      const values = points.map((p) => p[k]!);
+      return [Math.min(...values), Math.max(...values)] as const;
+    });
+    range.forEach(([low, high]) => expect(high - low).toBeCloseTo(edge, 5));
+    expect(range[1]![0]).toBeCloseTo(0, 5);
   });
 
   it('faces outward, so no side is invisible', () => {
