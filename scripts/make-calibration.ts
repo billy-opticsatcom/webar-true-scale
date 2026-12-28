@@ -5,8 +5,7 @@
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { Document, NodeIO } from '@gltf-transform/core';
-import { USDZExporter } from 'three/addons/exporters/USDZExporter.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { toUsdz } from './usdz.ts';
 
 type Vec3 = [number, number, number];
 type Surface = 'frame' | 'mark' | 'panel';
@@ -93,16 +92,6 @@ export function buildCube(edge: number, name: string): Document {
 
   doc.createScene(name).addChild(doc.createNode(name).setMesh(mesh));
   return doc;
-}
-
-/**
- * A real file for iPhone. The size lock failed in a phone test with a USDZ generated
- * in the page, a path with a history of iOS bugs (WebKit 226265). Under test.
- */
-export async function toUsdz(glb: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
-  const { scene } = await new GLTFLoader().parseAsync(glb.slice().buffer, '');
-  scene.updateMatrixWorld(true);
-  return new USDZExporter().parseAsync(scene);
 }
 
 if (import.meta.main) {

@@ -12,7 +12,9 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "make:calibration": "node scripts/make-calibration.ts"
+    "make:calibration": "node scripts/make-calibration.ts",
+    "prepare:model": "node scripts/prepare-model.ts",
+    "check:models": "node scripts/check-models.ts"
   },
   "dependencies": {
     "@google/model-viewer": "4.4.0",
