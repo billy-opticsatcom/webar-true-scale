@@ -35,7 +35,7 @@ app.innerHTML = `
     <model-viewer
       src="${folder}model.glb" poster="${folder}poster.webp" alt="${escapeHtml(model.alt)}" ar
       camera-controls touch-action="pan-y" camera-orbit="${model.cameraOrbit ?? '35deg 68deg auto'}"
-      shadow-intensity="0.8" shadow-softness="0.7" interaction-prompt="none">
+      shadow-intensity="0.8" shadow-softness="0.7" interaction-prompt="none" ar-placement="floor">
       <span slot="ar-button"></span>
     </model-viewer>
     <section class="panel">
@@ -55,15 +55,7 @@ app.innerHTML = `
           <input type="text" inputmode="decimal" autocomplete="off" aria-describedby="scale-help" />
         </label>
         <p id="scale-help" class="hint"></p>
-        <label class="check"><input type="checkbox" data-control="resizable" />${t.resizable}</label>
-        <p class="hint">${t.resizableHint}</p>
-      </fieldset>
-      <fieldset>
-        <legend>${t.placementTitle}</legend>
-        <div class="chips">
-          <label><input type="radio" name="placement" value="floor" checked /><span>${t.placementFloor}</span></label>
-          <label><input type="radio" name="placement" value="wall" /><span>${t.placementWall}</span></label>
-        </div>
+        <p class="hint">${t.pinchHint}</p>
       </fieldset>
       <div class="qr" hidden>
         <img alt="${t.qrAlt}" width="132" height="132" />
@@ -92,7 +84,6 @@ const notice = find('.notice');
 const arButton = find<HTMLButtonElement>('.ar-bar button');
 const customInput = find<HTMLInputElement>('.custom input');
 const scaleHelp = find('#scale-help');
-const resizable = find<HTMLInputElement>('[data-control="resizable"]');
 
 let webxrSupported = false;
 let viewerReady = false;
@@ -140,8 +131,6 @@ async function updateAr(): Promise<void> {
   const forced = modes.length < settings.modes.length;
 
   viewer.setAttribute('ar-modes', modes.join(' '));
-  viewer.setAttribute('ar-scale', resizable.checked ? 'auto' : 'fixed');
-  viewer.setAttribute('ar-placement', find<HTMLInputElement>('[name="placement"]:checked').value);
   viewer.setAttribute('scale', `${factor} ${factor} ${factor}`);
   if (settings.iosSrc) viewer.setAttribute('ios-src', settings.iosSrc);
   else viewer.removeAttribute('ios-src');
@@ -178,9 +167,6 @@ function setFactor(next: number): void {
 
 for (const input of app.querySelectorAll<HTMLInputElement>('[name="scale"]')) {
   input.addEventListener('change', () => setFactor(ratioToFactor(Number(input.value))));
-}
-for (const input of app.querySelectorAll('[name="placement"], [data-control="resizable"]')) {
-  input.addEventListener('change', () => void updateAr());
 }
 customInput.addEventListener('input', () => {
   const percent = parsePercent(customInput.value);

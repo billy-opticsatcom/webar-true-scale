@@ -9,13 +9,14 @@ import type { Plugin, ResolvedConfig } from 'vite';
 import type { Model } from '../src/core/models.ts';
 import { escapeHtml } from '../src/ui/html.ts';
 
-
 export function renderModelPage(template: string, model: Model, base: string, siteUrl: string): string {
   const image = siteUrl ? `${siteUrl}${base}models/${model.id}/og.jpg` : '';
   const values: Record<string, string> = {
     __MODEL_ID__: model.id,
     __MODEL_TITLE__: escapeHtml(model.title),
     __MODEL_DESCRIPTION__: escapeHtml(model.description),
+    // Starts the large download at once, instead of after the scripts have run.
+    '<!-- __MODEL_PRELOAD__ -->': `<link rel="preload" href="${base}models/${model.id}/model.glb" as="fetch" crossorigin />`,
     '<!-- __MODEL_IMAGE__ -->': image && `<meta property="og:image" content="${escapeHtml(image)}" />`,
   };
   return Object.entries(values).reduce((html, [key, value]) => html.replaceAll(key, () => value), template);

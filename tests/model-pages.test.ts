@@ -15,6 +15,9 @@ describe('model pages', () => {
     expect(html).toContain('<title>A &#34;quoted&#34; &#60;b&#62;</title>$&#38; cost|x|');
     expect(html).not.toContain('og:image');
   });
+  it('starts downloading the model with the page', () => {
+    expect(renderModelPage('<!-- __MODEL_PRELOAD__ -->', example, '/ar/', '')).toContain('href="/ar/models/x/model.glb" as="fetch"');
+  });
   it('gives shared links a full image address, including a base path', () => {
     expect(renderModelPage(template, example, '/ar/', 'https://a.test')).toContain('content="https://a.test/ar/models/x/og.jpg"');
   });
