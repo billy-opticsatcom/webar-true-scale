@@ -1,8 +1,9 @@
 /**
  * Prepares one GLB for AR and writes it to public/models/<id>/model.glb.
  *
- *   npm run prepare:model -- <source.glb> <id> [--tolerance 0.5] [--rotate-x=-90] [--rotate-y 90] [--usdz]
+ *   npm run prepare:model -- <source.glb> <id> [--without "Part name"] [--tolerance 0.5] [--rotate-x=-90] [--rotate-y 90] [--usdz]
  *
+ * - --without leaves out a part, by its name in the source file (can be repeated)
  * - --tolerance removes invisible detail: no surface moves by more than this many
  *   millimetres, and triangles that cannot be seen from outside are dropped
  * - drops glTF extensions Scene Viewer cannot read (clearcoat, transmission, ...)
@@ -152,6 +153,7 @@ const MATERIAL_FIXES: Record<string, (material: Material) => void> = {
 const { values: options, positionals } = parseArgs({
   allowPositionals: true,
   options: {
+    without: { type: 'string', multiple: true, default: [] },
     'rotate-x': { type: 'string', default: '0' },
     'rotate-y': { type: 'string', default: '0' },
     tolerance: { type: 'string' },
@@ -160,7 +162,7 @@ const { values: options, positionals } = parseArgs({
 });
 const [source, id] = positionals;
 if (!source || !id || !/^[a-z0-9-]+$/.test(id)) {
-  throw new Error('Usage: npm run prepare:model -- <source.glb> <id-in-lowercase> [--tolerance 0.5] [--rotate-x=-90] [--rotate-y 90] [--usdz]');
+  throw new Error('Usage: npm run prepare:model -- <source.glb> <id-in-lowercase> [--without "Part name"] [--tolerance 0.5] [--rotate-x=-90] [--rotate-y 90] [--usdz]');
 }
 
 // NodeIO without registered extensions drops the optional ones and refuses required ones.
@@ -168,6 +170,14 @@ const io = new NodeIO();
 const doc = await io.read(source);
 const root = doc.getRoot();
 const scene = root.getDefaultScene() ?? root.listScenes()[0]!;
+for (const name of options.without) {
+  const parts = root.listNodes().filter((node) => node.getName() === name);
+  if (parts.length === 0) throw new Error(`No part is named "${name}"`);
+  for (const part of parts) {
+    part.traverse((node) => node.setMesh(null));
+    part.dispose();
+  }
+}
 const sizeBefore = getBounds(scene);
 
 for (const material of root.listMaterials()) MATERIAL_FIXES[material.getName()]?.(material);

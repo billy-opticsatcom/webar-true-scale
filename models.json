@@ -25,10 +25,10 @@
     "id": "starship-1-125",
     "group": "models",
     "title": "Starship 1:125 display model",
-    "description": "A one-metre display model of the Starship rocket on its stand, with heat shield tiles, grid fins and 33 booster engines. Fan-made, not affiliated with SpaceX.",
-    "alt": "A tall steel rocket with a black tiled upper stage, standing on a round black base",
+    "description": "A display model of the Starship rocket, almost one metre tall, with heat shield tiles and grid fins. Raise it in AR to see its 33 booster engines from below. Fan-made, not affiliated with SpaceX.",
+    "alt": "A tall steel rocket with a black tiled upper stage, standing upright on its engines",
     "tool": "Autodesk Inventor",
-    "dimensions": { "width": 0.17, "height": 0.996, "depth": 0.17 },
+    "dimensions": { "width": 0.151, "height": 0.984, "depth": 0.108 },
     "defaultScale": 1,
     "cameraOrbit": "25deg 80deg auto"
   },
