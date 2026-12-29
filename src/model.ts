@@ -8,6 +8,7 @@ import {
   factorToPercent, parsePercent, percentToFactor, ratioToFactor, SCALE_PRESETS,
 } from './core/scale.ts';
 import { text } from './text/en.ts';
+import type { ArHeight } from './ui/ar-height.ts';
 import { escapeHtml } from './ui/html.ts';
 import { loadModelViewer } from './ui/model-viewer.ts';
 import './styles/main.css';
@@ -37,6 +38,10 @@ app.innerHTML = `
       camera-controls touch-action="pan-y" camera-orbit="${model.cameraOrbit ?? '35deg 68deg auto'}"
       shadow-intensity="0.8" shadow-softness="0.7" interaction-prompt="none" ar-placement="floor">
       <span slot="ar-button"></span>
+      <label class="ar-height interactive">
+        <span>${t.heightLabel}</span><output></output>
+        <input type="range" min="0" max="2" step="0.05" value="0" />
+      </label>
     </model-viewer>
     <section class="panel">
       <h1>${escapeHtml(model.title)}</h1>
@@ -56,6 +61,7 @@ app.innerHTML = `
         </label>
         <p id="scale-help" class="hint"></p>
         <p class="hint">${t.pinchHint}</p>
+        <p class="hint" data-hint="height" hidden></p>
       </fieldset>
       <div class="qr" hidden>
         <img alt="${t.qrAlt}" width="132" height="132" />
@@ -84,8 +90,11 @@ const notice = find('.notice');
 const arButton = find<HTMLButtonElement>('.ar-bar button');
 const customInput = find<HTMLInputElement>('.custom input');
 const scaleHelp = find('#scale-help');
+const heightInput = find<HTMLInputElement>('.ar-height input');
+const heightHint = find('[data-hint="height"]');
 
 let webxrSupported = false;
+let arHeight: ArHeight | null = null;
 let viewerReady = false;
 let arRequested = false;
 let updateNumber = 0;
@@ -141,6 +150,10 @@ async function updateAr(): Promise<void> {
     (mode ? text.details.viewers[mode] : text.details.none) + (forced ? ` (${text.details.forced})` : '');
   find('[data-detail="usdz"]').textContent = settings.iosSrc ? text.details.readyMade : text.details.generated;
 
+  // Scene Viewer has no known way to raise a model.
+  heightHint.textContent = mode === 'webxr' || mode === 'quick-look' ? t.heightHint[mode] : '';
+  heightHint.hidden = heightHint.textContent === '';
+
   if (!viewerReady) return;
   // A computer has no AR to wait for, so offer the phone link straight away.
   if (platform === 'desktop' && mode === null) return showQrCode(current);
@@ -176,10 +189,26 @@ customInput.addEventListener('input', () => {
 });
 customInput.addEventListener('blur', showSize);
 
+function showHeight(): void {
+  const shown = t.heightValue(heightInput.valueAsNumber);
+  find('.ar-height output').textContent = shown;
+  heightInput.setAttribute('aria-valuetext', shown);
+}
+
+heightInput.addEventListener('input', () => {
+  arHeight?.set(heightInput.valueAsNumber);
+  showHeight();
+});
+
 viewer.addEventListener('error', () => showNotice(t.loadFailed));
 viewer.addEventListener('ar-status', (event) => {
   const { status } = (event as CustomEvent<{ status: string }>).detail;
   find('[data-detail="status"]').textContent = status;
+  if (status === 'session-started' || status === 'not-presenting') {
+    arHeight?.reset();
+    heightInput.value = '0';
+    showHeight();
+  }
   // model-viewer also reports "failed" when a setting change removes an AR mode.
   if (status === 'failed' && arRequested) showNotice(t.arFailed);
   if (status === 'failed' || status === 'not-presenting') arRequested = false;
@@ -213,7 +242,7 @@ async function supportsWebXrAr(): Promise<boolean> {
 async function start(): Promise<void> {
   showSize();
   void updateAr();
-  [webxrSupported] = await Promise.all([supportsWebXrAr(), loadModelViewer()]);
+  [webxrSupported, arHeight] = await Promise.all([supportsWebXrAr(), loadModelViewer()]);
   viewerReady = true;
   await updateAr();
 }

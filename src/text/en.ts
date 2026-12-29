@@ -22,6 +22,12 @@ export const text = {
     customInvalid: 'Enter a number from 0.1 to 1000.',
     footprint: (area: string) => `Needs ${area} of clear floor at this size.`,
     pinchHint: 'AR opens at this size. Pinching in AR changes it, so avoid pinching if you want to measure.',
+    heightLabel: 'Height above floor',
+    heightValue: (metres: number) => `${metres.toFixed(2)} m`,
+    heightHint: {
+      webxr: 'To look underneath, raise the model with the height slider in AR.',
+      'quick-look': 'To look underneath, drag up with two fingers in AR to lift the model.',
+    },
     viewInSpace: 'View in your space',
     openingAr: 'Opening AR…',
     arFailed: 'AR could not start. Reload the page and try again.',
