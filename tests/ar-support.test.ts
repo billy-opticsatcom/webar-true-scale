@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyTestOverride, chooseArSettings, detectPlatform, expectedMode, explainMissingAr,
+  applyTestOverride, chooseArSettings, detectPlatform, dropSilentFallback, expectedMode, explainMissingAr,
 } from '../src/core/ar-support.ts';
 
 const UA = {
@@ -43,6 +43,17 @@ describe('applyTestOverride', () => {
   });
   it('cannot enable a viewer that the rules exclude', () => {
     expect(applyTestOverride(['webxr', 'quick-look'], '?ar=scene-viewer', 'android', true)).toEqual(['webxr', 'quick-look']);
+  });
+});
+
+describe('dropSilentFallback', () => {
+  const all = chooseArSettings({ source: 'gallery', factor: 1 }).modes;
+  it('never swaps WebXR for Scene Viewer, which lacks our controls', () => {
+    expect(dropSilentFallback(all, true)).toEqual(['webxr', 'quick-look']);
+  });
+  it('keeps Scene Viewer for phones without WebXR, and for its test link', () => {
+    expect(dropSilentFallback(all, false)).toEqual(all);
+    expect(dropSilentFallback(['scene-viewer'], true)).toEqual(['scene-viewer']);
   });
 });
 

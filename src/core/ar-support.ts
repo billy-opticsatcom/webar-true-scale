@@ -41,6 +41,14 @@ export function applyTestOverride(
   return expectedMode(match, platform, webxrSupported) ? match : modes;
 }
 
+/**
+ * If WebXR fails to start, model-viewer opens the next mode without saying so. Scene Viewer
+ * has no height slider or shutter button, so it is only for phones without WebXR.
+ */
+export function dropSilentFallback(modes: ArMode[], webxrSupported: boolean): ArMode[] {
+  return webxrSupported && modes.includes('webxr') ? modes.filter((mode) => mode !== 'scene-viewer') : modes;
+}
+
 export interface DeviceInfo {
   userAgent: string;
   maxTouchPoints: number;

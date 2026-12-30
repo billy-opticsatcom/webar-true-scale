@@ -1,7 +1,7 @@
 /** The 3D view, size controls and AR button shared by gallery models and visitors' own files. */
 import type { ModelViewerElement } from '@google/model-viewer';
 import {
-  applyTestOverride, chooseArSettings, detectPlatform, expectedMode, explainMissingAr, type ModelSource,
+  applyTestOverride, chooseArSettings, detectPlatform, dropSilentFallback, expectedMode, explainMissingAr, type ModelSource,
 } from '../core/ar-support.ts';
 import { formatDimensions, formatFootprint, scaleDimensions, type Dimensions } from '../core/dimensions.ts';
 import {
@@ -58,7 +58,7 @@ export function createArPage(app: HTMLElement, options: ArPageOptions): ArPage {
     ${siteHeader(source === 'gallery' ? 'models' : 'view', source !== 'gallery')}
     <main id="content" tabindex="-1">
       <div class="stage">
-        <model-viewer ${options.viewerAttributes} ar camera-controls touch-action="pan-y"
+        <model-viewer ${options.viewerAttributes} loading="eager" ar camera-controls touch-action="pan-y"
           shadow-intensity="0.8" shadow-softness="0.7" interaction-prompt="none" ar-placement="floor">
           <span slot="ar-button"></span>
           <label class="ar-height interactive">
@@ -127,12 +127,22 @@ export function createArPage(app: HTMLElement, options: ArPageOptions): ArPage {
   let webxrSupported = false;
   let arHeight: ArHeight | null = null;
   let viewerReady = false;
-  let arRequested = false;
+  let updating = false;
+  let opening = false;
+  /** Why AR could not start. model-viewer does not try again until the page is reloaded. */
+  let arFailure: string | null = null;
+  let refusal = '';
   let updateNumber = 0;
 
   function showNotice(message: string): void {
     notice.textContent = message;
     notice.hidden = message === '';
+  }
+
+  /** Browsers only open AR right after a tap, so the model has to be loaded before it. */
+  function showButtonState(): void {
+    arButton.disabled = updating || opening || !viewer.loaded;
+    arButton.textContent = opening ? t.openingAr : viewer.loaded || updating ? t.viewInSpace : t.loadingModel;
   }
 
   /** model-viewer checks the device asynchronously and has no event for the answer. */
@@ -170,8 +180,9 @@ export function createArPage(app: HTMLElement, options: ArPageOptions): ArPage {
   async function updateAr(): Promise<void> {
     const current = ++updateNumber;
     const settings = chooseArSettings({ source, factor, iosSrc });
-    const modes = applyTestOverride(settings.modes, location.search, platform, webxrSupported);
-    const forced = modes.length < settings.modes.length;
+    const allowed = applyTestOverride(settings.modes, location.search, platform, webxrSupported);
+    const forced = allowed.length < settings.modes.length;
+    const modes = dropSilentFallback(allowed, webxrSupported);
 
     viewer.setAttribute('ar-modes', modes.join(' '));
     viewer.setAttribute('scale', `${factor} ${factor} ${factor}`);
@@ -184,8 +195,7 @@ export function createArPage(app: HTMLElement, options: ArPageOptions): ArPage {
       (mode ? text.details.viewers[mode] : text.details.none) + (forced ? ` (${text.details.forced})` : '');
     find('[data-detail="usdz"]').textContent = settings.iosSrc ? text.details.readyMade : text.details.generated;
 
-    // Scene Viewer has no known way to raise a model.
-    heightHint.textContent = mode === 'webxr' || mode === 'quick-look' ? t.heightHint[mode] : '';
+    heightHint.textContent = mode ? t.heightHint[mode] : '';
     heightHint.hidden = heightHint.textContent === '';
     find('[data-hint="capture"]').hidden = mode !== 'webxr';
 
@@ -197,10 +207,12 @@ export function createArPage(app: HTMLElement, options: ArPageOptions): ArPage {
       arButton.hidden = true;
       return showNotice('');
     }
+    if (arFailure !== null) return showNotice(t.arFailed(arFailure));
     const available = mode !== null && (await waitForAr());
     if (current !== updateNumber) return;
     arButton.hidden = !available;
-    showNotice(available ? '' : text.problems[explainMissingAr(navigator, modes, source)]);
+    showNotice(available ? '' : text.problems[explainMissingAr(navigator, allowed, source)]);
+    showButtonState();
   }
 
   async function showQrCode(current: number): Promise<void> {
@@ -249,25 +261,31 @@ export function createArPage(app: HTMLElement, options: ArPageOptions): ArPage {
       showHeight();
     }
     if (status === 'not-presenting') shutter.finish();
-    // model-viewer also reports "failed" when a setting change removes an AR mode.
-    if (status === 'failed' && arRequested) showNotice(t.arFailed);
-    if (status === 'failed' || status === 'not-presenting') arRequested = false;
+  });
+  viewer.addEventListener('load', showButtonState);
+  viewer.addEventListener('error', () => {
+    if (!viewer.loaded) arButton.hidden = true; // the page shows why
   });
 
   arButton.addEventListener('click', async () => {
     showNotice('');
-    arRequested = true;
-    arButton.disabled = true;
-    arButton.textContent = t.openingAr;
+    opening = true;
+    refusal = '';
+    showButtonState();
     try {
       // Must start directly inside the tap: browsers refuse to open AR otherwise.
       await viewer.activateAR();
+      if (!viewer.canActivateAR) {
+        arFailure = refusal;
+        arButton.hidden = true;
+        showNotice(t.arFailed(arFailure));
+      }
     } catch (error) {
       console.error(error);
-      showNotice(t.arFailed);
+      showNotice(t.arFailed(error instanceof Error ? error.message : ''));
     } finally {
-      arButton.disabled = false;
-      arButton.textContent = t.viewInSpace;
+      opening = false;
+      showButtonState();
     }
   });
 
@@ -284,7 +302,10 @@ export function createArPage(app: HTMLElement, options: ArPageOptions): ArPage {
     void updateAr();
     const [supported, controls] = await Promise.all([
       supportsWebXrAr(),
-      loadModelViewer({ onAvailable: shutter.setAvailable }),
+      loadModelViewer({
+        onAvailable: shutter.setAvailable,
+        onRefused(error) { refusal = error instanceof Error ? `${error.name}: ${error.message}` : String(error); },
+      }),
     ]);
     webxrSupported = supported;
     if (controls) {
@@ -306,8 +327,9 @@ export function createArPage(app: HTMLElement, options: ArPageOptions): ArPage {
       showSize();
       void updateAr();
     },
-    setUpdating(updating) {
-      arButton.disabled = updating;
+    setUpdating(next) {
+      updating = next;
+      showButtonState();
       find('.dimensions').setAttribute('aria-busy', String(updating));
     },
     showNotice,

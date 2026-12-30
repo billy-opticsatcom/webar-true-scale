@@ -30,6 +30,8 @@ export interface ArCapture {
 export interface CaptureEvents {
   /** The camera picture is, or is no longer, available. */
   onAvailable(available: boolean): void;
+  /** The browser refused to open AR. */
+  onRefused(error: unknown): void;
 }
 
 const FRAMES_PER_SECOND = 30;
@@ -143,13 +145,23 @@ export function addCapture(renderer: CaptureRendererParts, events: CaptureEvents
     };
   }
 
-  // As in model-viewer, plus camera access. It is optional: if it is refused, AR still opens.
+  const requestSession = (...extra: string[]) => navigator.xr!.requestSession('immersive-ar', {
+    requiredFeatures: [],
+    optionalFeatures: ['hit-test', 'dom-overlay', 'light-estimation', ...extra],
+    ...(renderer.overlay ? { domOverlay: { root: renderer.overlay } } : {}),
+  });
+
+  // As in model-viewer, plus camera access. If that is refused, AR still opens, without the shutter.
   renderer.resolveARSession = async () => {
-    const session = await navigator.xr!.requestSession('immersive-ar', {
-      requiredFeatures: [],
-      optionalFeatures: ['hit-test', 'dom-overlay', 'light-estimation', 'camera-access'],
-      ...(renderer.overlay ? { domOverlay: { root: renderer.overlay } } : {}),
-    });
+    const session = await requestSession('camera-access')
+      .catch((error: unknown) => {
+        console.warn('AR with camera access was refused, trying without', error);
+        return requestSession();
+      })
+      .catch((error: unknown) => {
+        events.onRefused(error);
+        throw error;
+      });
     const { xr } = threeRenderer;
     xr.setReferenceSpaceType('local');
     await xr.setSession(session);

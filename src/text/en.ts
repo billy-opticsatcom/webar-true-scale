@@ -41,10 +41,12 @@ export const text = {
     heightHint: {
       webxr: 'To look underneath, raise the model with the height slider in AR.',
       'quick-look': 'To look underneath, drag up with two fingers in AR to lift the model.',
+      'scene-viewer': 'AR opens in Google’s Scene Viewer here, which has no height slider or photo button of ours. For those, open this page in Chrome with Google Play Services for AR up to date.',
     },
     viewInSpace: 'View in your space',
+    loadingModel: 'Loading model…',
     openingAr: 'Opening AR…',
-    arFailed: 'AR could not start. Reload the page and try again.',
+    arFailed: (reason: string) => `AR could not start. Reload the page and try again.${reason && ` (Reason: ${reason})`}`,
     loadFailed: 'The model could not be loaded. Check your connection and reload the page.',
     qrTitle: 'Open this page on your phone',
     qrBody: 'AR needs a phone or tablet camera. Scan the code to continue there at the same size.',
