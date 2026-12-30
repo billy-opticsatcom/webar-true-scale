@@ -19,6 +19,7 @@ describe.each([['guide', guide], ['about', about]])('%s page', (_, article) => {
   it('only links to pages and sections that exist', () => {
     expect(links.length).toBeGreaterThan(0);
     for (const link of links) {
+      if (/^(https:\/\/|mailto:)/.test(link)) continue;
       const model = /^~\/models\/([^/]+)\/$/.exec(link)?.[1];
       const exists = link.startsWith('#')
         ? ids.includes(link.slice(1))

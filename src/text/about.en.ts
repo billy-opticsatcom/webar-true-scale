@@ -61,6 +61,7 @@ export const about: Article = {
             'Large files can be slow, or fail to open in AR. The limit depends on the phone.',
             'Browsers inside apps such as Instagram may block AR. Open the page in Safari or Chrome instead.',
             'Animations are not carried over to iPhone.',
+            'On Android, the shutter button in AR needs Chrome and permission to use the camera. Its videos have no sound.',
           ],
         },
       ],
@@ -77,6 +78,19 @@ export const about: Article = {
       title: 'Built with',
       blocks: [
         'TypeScript, Vite, Google’s model-viewer and three.js. The satellites were modelled in Blender and the Starship display model in Autodesk Inventor. Starship is fan-made and not affiliated with SpaceX.',
+      ],
+    },
+    {
+      id: 'contact',
+      title: 'Contact',
+      blocks: [
+        'Questions, problems or ideas are welcome.',
+        {
+          list: [
+            'Email: <a href="mailto:ikhlas.sabilly@gmail.com">ikhlas.sabilly@gmail.com</a>',
+            'GitHub: <a href="https://github.com/billy-opticsatcom">github.com/billy-opticsatcom</a>',
+          ],
+        },
       ],
     },
   ],

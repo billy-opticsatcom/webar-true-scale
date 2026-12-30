@@ -30,5 +30,8 @@ export function siteHeader(current: PageName, exact = true): string {
 export const siteFooter = (): string => `
   <footer class="footer">
     <p>${t.footer}</p>
-    <a href="${t.sourceUrl}">${t.source}</a>
+    <nav aria-label="${t.contact}">
+      <a href="${base}about/#contact">${t.contact}</a>
+      <a href="${t.sourceUrl}">${t.source}</a>
+    </nav>
   </footer>`;

@@ -1,3 +1,4 @@
+import type { ArCapture, CaptureEvents, CaptureRendererParts } from './ar-capture.ts';
 import { addHeightControl, type ArHeight, type ArRendererParts } from './ar-height.ts';
 
 interface ModelSceneParts {
@@ -23,13 +24,16 @@ export function guardFraming(scene: ModelSceneParts): void {
  * `scale` or `orientation` while AR is closed, which runs code meant for an open AR
  * session and throws. Check whether both are still needed when upgrading.
  *
- * Returns the height control for WebXR, or null when the browser has no WebGL.
+ * Returns the extra WebXR controls, or null when the browser has no WebGL.
  */
-export async function loadModelViewer(): Promise<ArHeight | null> {
-  const [, { Renderer }, { ModelScene }] = await Promise.all([
+export async function loadModelViewer(
+  captureEvents: CaptureEvents,
+): Promise<{ height: ArHeight; capture: ArCapture } | null> {
+  const [, { Renderer }, { ModelScene }, { addCapture }] = await Promise.all([
     import('@google/model-viewer'),
     import('@google/model-viewer/lib/three-components/Renderer.js'),
     import('@google/model-viewer/lib/three-components/ModelScene.js'),
+    import('./ar-capture.ts'),
   ]);
   guardFraming(ModelScene.prototype as unknown as ModelSceneParts);
   const { arRenderer } = Renderer.singleton;
@@ -39,5 +43,8 @@ export async function loadModelViewer(): Promise<ArHeight | null> {
   inner.onUpdateScene = () => {
     if (inner.isPresenting) original();
   };
-  return addHeightControl(arRenderer as unknown as ArRendererParts);
+  return {
+    height: addHeightControl(arRenderer as unknown as ArRendererParts),
+    capture: addCapture(arRenderer as unknown as CaptureRendererParts, captureEvents),
+  };
 }

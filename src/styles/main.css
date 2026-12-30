@@ -87,6 +87,7 @@ a { color: inherit; }
   color: var(--muted);
   font-size: 0.875rem;
 }
+.footer nav { display: flex; gap: 24px; }
 .footer a { padding-block: 12px; }
 
 /* Export guide and About page */
@@ -227,7 +228,8 @@ model-viewer {
   display: none;
   position: absolute;
   inset-inline: 16px;
-  bottom: max(24px, env(safe-area-inset-bottom));
+  /* Leaves room for the shutter button. */
+  bottom: calc(max(24px, env(safe-area-inset-bottom)) + 124px);
   grid-template-columns: 1fr auto;
   gap: 4px 16px;
   max-width: 440px;
@@ -240,8 +242,41 @@ model-viewer {
   touch-action: none;
 }
 model-viewer[ar-status='object-placed'] .ar-height { display: grid; }
+.ar-height:has(~ .ar-shutter[hidden]) { bottom: max(24px, env(safe-area-inset-bottom)); }
 .ar-height output { font-weight: 600; font-variant-numeric: tabular-nums; }
 .ar-height input { grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; accent-color: var(--dimension); }
+
+/* Works like the iPhone's: tap for a photo, hold for a video. */
+.ar-shutter {
+  display: none;
+  position: absolute;
+  inset-inline: 16px;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+model-viewer[ar-status='object-placed'] .ar-shutter { display: grid; }
+.ar-shutter p { padding: 4px 12px; border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.ar-shutter button {
+  width: 76px;
+  height: 76px;
+  padding: 0;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: #fff content-box;
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.5), inset 0 0 0 4px rgb(0 0 0 / 0.5);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+.ar-shutter button.filming { background-color: #d92d20; }
+
+.captures ul { display: grid; gap: 20px; margin: 16px 0 0; padding: 0; list-style: none; }
+.captures li { display: flex; flex-wrap: wrap; gap: 8px; }
+.captures img, .captures video { width: 100%; max-height: 60dvh; object-fit: contain; border-radius: 8px; background: var(--paper); }
+a.button { display: inline-grid; place-items: center; text-decoration: none; }
 
 .panel {
   display: grid;

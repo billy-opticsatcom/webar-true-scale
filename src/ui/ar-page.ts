@@ -11,6 +11,7 @@ import { text } from '../text/en.ts';
 import type { ArHeight } from './ar-height.ts';
 import { escapeHtml } from './html.ts';
 import { loadModelViewer } from './model-viewer.ts';
+import { capturesHtml, createShutter, shutterHtml } from './ar-shutter.ts';
 import { siteHeader } from './site.ts';
 
 const t = text.model;
@@ -63,10 +64,12 @@ export function createArPage(app: HTMLElement, options: ArPageOptions): ArPage {
             <span>${t.heightLabel}</span><output></output>
             <input type="range" min="0" max="2" step="0.05" value="0" />
           </label>
+          ${shutterHtml}
         </model-viewer>
         ${options.overlay ?? ''}
       </div>
       <section class="panel">
+        ${capturesHtml}
         ${options.intro}
         <dl class="dimensions" aria-live="polite" data-needs-model>
           ${SIDES.map((side) => `<div><dt>${t[side]}</dt><dd data-side="${side}"></dd></div>`).join('')}
@@ -85,6 +88,7 @@ export function createArPage(app: HTMLElement, options: ArPageOptions): ArPage {
           <p id="scale-help" class="hint"></p>
           <p class="hint">${t.pinchHint}</p>
           <p class="hint" data-hint="height" hidden></p>
+          <p class="hint" data-hint="capture" hidden>${text.capture.beforeAr}</p>
         </fieldset>
         <div class="qr" hidden>
           <img alt="${t.qrAlt}" width="132" height="132" />
@@ -115,6 +119,8 @@ export function createArPage(app: HTMLElement, options: ArPageOptions): ArPage {
   const scaleHelp = find('#scale-help');
   const heightInput = find<HTMLInputElement>('.ar-height input');
   const heightHint = find('[data-hint="height"]');
+
+  const shutter = createShutter(app);
 
   let webxrSupported = false;
   let arHeight: ArHeight | null = null;
@@ -179,6 +185,7 @@ export function createArPage(app: HTMLElement, options: ArPageOptions): ArPage {
     // Scene Viewer has no known way to raise a model.
     heightHint.textContent = mode === 'webxr' || mode === 'quick-look' ? t.heightHint[mode] : '';
     heightHint.hidden = heightHint.textContent === '';
+    find('[data-hint="capture"]').hidden = mode !== 'webxr';
 
     if (!viewerReady) return;
     // A computer has no AR to wait for, so offer the phone link straight away.
@@ -239,6 +246,7 @@ export function createArPage(app: HTMLElement, options: ArPageOptions): ArPage {
       heightInput.value = '0';
       showHeight();
     }
+    if (status === 'not-presenting') shutter.finish();
     // model-viewer also reports "failed" when a setting change removes an AR mode.
     if (status === 'failed' && arRequested) showNotice(t.arFailed);
     if (status === 'failed' || status === 'not-presenting') arRequested = false;
@@ -272,7 +280,15 @@ export function createArPage(app: HTMLElement, options: ArPageOptions): ArPage {
   async function start(): Promise<void> {
     showSize();
     void updateAr();
-    [webxrSupported, arHeight] = await Promise.all([supportsWebXrAr(), loadModelViewer()]);
+    const [supported, controls] = await Promise.all([
+      supportsWebXrAr(),
+      loadModelViewer({ onAvailable: shutter.setAvailable }),
+    ]);
+    webxrSupported = supported;
+    if (controls) {
+      arHeight = controls.height;
+      shutter.connect(controls.capture);
+    }
     viewerReady = true;
     await updateAr();
   }
