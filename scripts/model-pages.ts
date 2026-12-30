@@ -1,7 +1,7 @@
 /**
  * Vite plugin: turns model.html into one static page per models.json entry, at
  * /models/<id>/, so every model has its own title, description and preview image
- * when the link is shared. While developing, it also saves captured previews.
+ * when the link is shared. The other pages share one preview image. While developing, it also saves captured previews.
  */
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -25,12 +25,19 @@ export function renderModelPage(template: string, model: Model, base: string, si
 const readModels = async (root: string): Promise<Model[]> =>
   JSON.parse(await readFile(join(root, 'models.json'), 'utf8'));
 
+const SHARED_IMAGE = 'models/earth-observation-satellite/og.jpg';
+
 export function modelPages(siteUrl: string): Plugin {
   let config: ResolvedConfig;
   return {
     name: 'model-pages',
     configResolved(resolved) {
       config = resolved;
+    },
+    transformIndexHtml(_, { path }) {
+      if (!siteUrl || path === '/model.html') return [];
+      const content = `${siteUrl}${config.base}${SHARED_IMAGE}`;
+      return [{ tag: 'meta', attrs: { property: 'og:image', content }, injectTo: 'head' as const }];
     },
     configureServer(server) {
       server.middlewares.use(async (request, response, next) => {
