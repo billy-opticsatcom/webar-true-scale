@@ -31,10 +31,18 @@ describe('chooseArSettings', () => {
 
 describe('applyTestOverride', () => {
   const all = chooseArSettings({ source: 'gallery', factor: 1 }).modes;
-  it('forces one viewer', () => expect(applyTestOverride(all, '?ar=scene-viewer')).toEqual(['scene-viewer']));
-  it('ignores unknown values', () => expect(applyTestOverride(all, '?ar=nonsense')).toEqual(all));
+  it('forces one viewer', () => {
+    expect(applyTestOverride(all, '?ar=scene-viewer', 'android', true)).toEqual(['scene-viewer']);
+    expect(applyTestOverride(all, '?ar=webxr', 'android', true)).toEqual(['webxr']);
+  });
+  it('ignores unknown values', () => expect(applyTestOverride(all, '?ar=nonsense', 'android', true)).toEqual(all));
+  it('ignores a viewer the device does not have, so AR still opens', () => {
+    expect(applyTestOverride(all, '?ar=webxr', 'ios', false)).toEqual(all);
+    expect(applyTestOverride(all, '?ar=scene-viewer', 'ios', false)).toEqual(all);
+    expect(applyTestOverride(all, '?ar=webxr', 'android', false)).toEqual(all);
+  });
   it('cannot enable a viewer that the rules exclude', () => {
-    expect(applyTestOverride(['webxr', 'quick-look'], '?ar=scene-viewer')).toEqual(['webxr', 'quick-look']);
+    expect(applyTestOverride(['webxr', 'quick-look'], '?ar=scene-viewer', 'android', true)).toEqual(['webxr', 'quick-look']);
   });
 });
 

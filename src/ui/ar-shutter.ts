@@ -148,13 +148,9 @@ export function createShutter(app: HTMLElement): Shutter {
       clearInterval(clock);
       button.classList.remove('filming');
       status.textContent = t.finishing;
-      capture?.stopVideo().then((video) => {
-        if (video) {
-          add(video.blob, 'video');
-          const { frames, skipped, seconds } = video;
-          app.querySelector('[data-detail="video"]')!.textContent =
-            text.details.videoStats(seconds > 0 ? (frames - 1) / seconds : 0, frames, skipped);
-        } else status.textContent = t.tooShort;
+      capture?.stopVideo().then((blob) => {
+        if (blob) add(blob, 'video');
+        else status.textContent = t.tooShort;
       }).catch(fail);
     },
   });

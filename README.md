@@ -67,8 +67,8 @@ Every push to `main` is published by Vercel, using `vercel.json`. The site is st
 
 ### Test in AR
 
-- `?ar=webxr`, `?ar=scene-viewer` or `?ar=quick-look` allows only that AR viewer.
-- It also shows "Test details", including the frame rate of the last video recorded on Android.
+- `?ar=webxr`, `?ar=scene-viewer` or `?ar=quick-look` allows only that AR viewer. A phone without that viewer ignores it.
+- It also shows "Test details", such as which AR viewer opens.
 
 ## Where things are
 

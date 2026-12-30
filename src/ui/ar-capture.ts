@@ -7,8 +7,8 @@
  * canvas. Extends model-viewer 4.4.0: check it again when upgrading.
  */
 import {
-  FramebufferTexture, LinearFilter, Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector4,
-  WebGLRenderTarget, type ArrayCamera, type ExternalTexture, type Texture, type WebGLRenderer,
+  Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector4,
+  type ArrayCamera, type ExternalTexture, type WebGLRenderer,
 } from 'three';
 
 /** The parts of model-viewer's ARRenderer used here. */
@@ -24,15 +24,7 @@ export interface ArCapture {
   takePhoto(): Promise<Blob>;
   startVideo(): void;
   /** Resolves to null when the recording was too short to hold a picture. */
-  stopVideo(): Promise<Video | null>;
-}
-
-export interface Video {
-  blob: Blob;
-  /** Pictures in the video, pictures skipped to keep up, and seconds between the first and last. */
-  frames: number;
-  skipped: number;
-  seconds: number;
+  stopVideo(): Promise<Blob | null>;
 }
 
 export interface CaptureEvents {
@@ -44,24 +36,20 @@ const FRAMES_PER_SECOND = 30;
 /** Enough for sharing, and light enough to encode while AR is running. */
 const VIDEO_SHORT_SIDE = 720;
 
-/** Pictures on their way from the graphics chip to the encoder. More would only add delay. */
-const MAX_IN_FLIGHT = 4;
-
-/** The converter below packs four pixels at a time, and encoders like sizes that divide by 8. */
+/** Video encoders need even sizes. */
 export function videoSize(width: number, height: number): { width: number; height: number } {
   const scale = Math.min(1, VIDEO_SHORT_SIDE / Math.min(width, height));
-  const round = (value: number) => Math.max(8, Math.round((value * scale) / 8) * 8);
-  return { width: round(width), height: round(height) };
+  const even = (value: number) => Math.round((value * scale) / 2) * 2;
+  return { width: even(width), height: even(height) };
 }
 
 interface Recorder {
-  readonly width: number;
-  readonly height: number;
-  /** Whether a picture is due at this time. Skips it if the phone is behind, so AR stays smooth. */
-  wants(seconds: number): boolean;
-  /** Takes the picture in the lower left corner of the canvas. Does not wait for the graphics chip. */
-  addFrame(seconds: number): void;
-  finish(): Promise<Video | null>;
+  /** False while the encoder is busy: frames are then skipped, so AR stays smooth. */
+  readonly ready: boolean;
+  /** Time of the newest frame, in seconds. */
+  readonly last: number;
+  addFrame(canvas: HTMLCanvasElement, seconds: number): void;
+  finish(): Promise<Blob | null>;
 }
 
 /** The slow part, done as soon as AR shows a picture, so a video starts when the button is held. */
@@ -74,80 +62,54 @@ async function prepareVideo(sourceWidth: number, sourceHeight: number) {
   return { library, codec, width, height };
 }
 
-async function createRecorder(renderer: WebGLRenderer, prepared: ReturnType<typeof prepareVideo>): Promise<Recorder> {
+async function createRecorder(prepared: ReturnType<typeof prepareVideo>): Promise<Recorder> {
   const { library, codec, width, height } = await prepared;
-  const { BufferTarget, Mp4OutputFormat, Output, QUALITY_HIGH, VideoSample, VideoSampleSource } = library;
-  const source = new VideoSampleSource({ codec, quality: QUALITY_HIGH, latencyMode: 'realtime' });
+  const { BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH } = library;
+  const canvas = new OffscreenCanvas(width, height);
+  const context = canvas.getContext('2d', { alpha: false })!;
+  const source = new CanvasSource(canvas, { codec, quality: QUALITY_HIGH });
   const output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
   output.addVideoTrack(source, { frameRate: FRAMES_PER_SECOND });
   await output.start();
-  const converter = createConverter(renderer, width, height);
 
   let start: number | null = null;
   let last = -Infinity;
-  let inFlight = 0;
-  let frames = 0;
-  let skipped = 0;
-  let queue = Promise.resolve();
+  let pending: Promise<void> | null = null;
   let failure: unknown = null;
-
   return {
-    width,
-    height,
-    wants(seconds) {
-      // A quarter of a frame of slack: a 60 Hz phone lands on every second frame, a 30 Hz one on each.
-      if (failure !== null || seconds - last < 0.75 / FRAMES_PER_SECOND) return false;
-      if (inFlight < MAX_IN_FLIGHT) return true;
-      skipped++;
-      last = seconds;
-      return false;
-    },
-    addFrame(seconds) {
+    addFrame(picture, seconds) {
       start ??= seconds;
       last = seconds;
-      inFlight++;
-      const timestamp = seconds - start;
-      const reading = converter.read();
-      reading.catch(() => {}); // handled below, in order
-      queue = queue.then(async () => {
-        const data = await reading;
-        if (failure !== null) return;
-        const sample = new VideoSample(data, {
-          format: 'NV12',
-          codedWidth: width,
-          codedHeight: height,
-          timestamp,
-          duration: 1 / FRAMES_PER_SECOND,
-          colorSpace: { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false },
-        });
-        try {
-          await source.add(sample);
-          frames++;
-        } finally {
-          sample.close();
-        }
-      }).catch((error: unknown) => { failure ??= error; }).finally(() => { inFlight--; });
+      context.drawImage(picture, 0, 0, width, height);
+      pending = source.add(seconds - start, 1 / FRAMES_PER_SECOND)
+        .catch((error: unknown) => { failure = error; })
+        .finally(() => { pending = null; });
+    },
+    get ready() {
+      return pending === null && failure === null;
+    },
+    get last() {
+      return last;
     },
     async finish() {
-      await queue;
-      converter.dispose();
+      await pending;
       if (failure !== null || start === null) {
         await output.cancel();
         if (failure !== null) throw failure;
         return null;
       }
       await output.finalize();
-      return { blob: new Blob([output.target.buffer!], { type: 'video/mp4' }), frames, skipped, seconds: last - start };
+      return new Blob([output.target.buffer!], { type: 'video/mp4' });
     },
   };
 }
 
-/** A picture that covers the whole view. */
-function createCover(fragmentShader: string, uniforms: ShaderMaterial['uniforms'] = {}) {
+/** Fills the picture with the camera image, colours untouched. */
+function createBackdrop() {
   const material = new ShaderMaterial({
-    uniforms: { picture: { value: null as Texture | null }, ...uniforms },
+    uniforms: { picture: { value: null as ExternalTexture | null } },
     vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `precision highp float; uniform sampler2D picture; varying vec2 at; ${fragmentShader}`,
+    fragmentShader: 'uniform sampler2D picture; varying vec2 at; void main() { gl_FragColor = vec4(texture2D(picture, at).rgb, 1.0); }',
     depthTest: false,
     depthWrite: false,
     toneMapped: false,
@@ -156,67 +118,12 @@ function createCover(fragmentShader: string, uniforms: ShaderMaterial['uniforms'
   mesh.frustumCulled = false;
   const scene = new Scene();
   scene.add(mesh);
-  return {
-    scene,
-    camera: new OrthographicCamera(),
-    picture: material.uniforms.picture as { value: Texture | null },
-    dispose() {
-      material.dispose();
-      mesh.geometry.dispose();
-    },
-  };
-}
-
-/**
- * Turns the canvas picture into the encoder's own colour format (NV12) on the graphics chip,
- * then fetches it without waiting. Handing Chrome the canvas instead made it copy and convert
- * every picture itself, and a Realme 9 Pro+ only managed 18 pictures per second.
- *
- * NV12 is a full-size brightness image, followed by a half-size image of colour pairs, from
- * the top row down. Four bytes are packed into each RGBA pixel.
- */
-function createConverter(renderer: WebGLRenderer, width: number, height: number) {
-  const picture = new FramebufferTexture(width, height);
-  picture.minFilter = picture.magFilter = LinearFilter; // averages four pixels for the half-size colours
-  const target = new WebGLRenderTarget(width / 4, (height * 3) / 2, { depthBuffer: false });
-  const cover = createCover(`
-    uniform vec2 size;
-    vec3 pixel(float x, float y) { return texture2D(picture, vec2(x, size.y - y) / size).rgb; }
-    float luma(vec3 c) { return (16.0 + 219.0 * dot(c, vec3(0.2126, 0.7152, 0.0722))) / 255.0; }
-    vec2 chroma(vec3 c) {
-      return (128.0 + 224.0 * vec2(dot(c, vec3(-0.114572, -0.385428, 0.5)), dot(c, vec3(0.5, -0.454153, -0.045847)))) / 255.0;
-    }
-    void main() {
-      vec2 cell = floor(gl_FragCoord.xy);
-      float x = cell.x * 4.0;
-      if (cell.y < size.y) {
-        float y = cell.y + 0.5;
-        gl_FragColor = vec4(luma(pixel(x + 0.5, y)), luma(pixel(x + 1.5, y)), luma(pixel(x + 2.5, y)), luma(pixel(x + 3.5, y)));
-      } else {
-        float y = (cell.y - size.y) * 2.0 + 1.0;
-        gl_FragColor = vec4(chroma(pixel(x + 1.0, y)), chroma(pixel(x + 3.0, y)));
-      }
-    }`, { size: { value: [width, height] } });
-  cover.picture.value = picture;
-  return {
-    read(): Promise<Uint8Array<ArrayBuffer>> {
-      renderer.copyFramebufferToTexture(picture);
-      renderer.setRenderTarget(target);
-      renderer.render(cover.scene, cover.camera);
-      const data = new Uint8Array(width * height * 1.5);
-      return renderer.readRenderTargetPixelsAsync(target, 0, 0, target.width, target.height, data) as Promise<Uint8Array<ArrayBuffer>>;
-    },
-    dispose() {
-      picture.dispose();
-      target.dispose();
-      cover.dispose();
-    },
-  };
+  return { scene, camera: new OrthographicCamera(), picture: material.uniforms.picture! };
 }
 
 export function addCapture(renderer: CaptureRendererParts, events: CaptureEvents): ArCapture {
   const { threeRenderer } = renderer;
-  const backdrop = createCover('void main() { gl_FragColor = vec4(texture2D(picture, at).rgb, 1.0); }');
+  const backdrop = createBackdrop();
   let available = false;
   let photo: { resolve(blob: Promise<Blob>): void; reject(error: unknown): void } | null = null;
   let prepared: ReturnType<typeof prepareVideo> | null = null;
@@ -275,12 +182,9 @@ export function addCapture(renderer: CaptureRendererParts, events: CaptureEvents
     return texture?.sourceTexture ? texture : null;
   }
 
-  /**
-   * Draws the camera picture and the model onto the page's canvas, which AR itself does not use,
-   * in the lower left corner. `use` must take the result at once.
-   */
-  function compose(picture: ExternalTexture, width: number, height: number, use: () => void): void {
-    const { state, xr } = threeRenderer;
+  /** Draws the camera picture and the model onto the page's canvas, which AR itself does not use. */
+  function compose(picture: ExternalTexture): HTMLCanvasElement {
+    const { state, xr, domElement: canvas } = threeRenderer;
     const gl = threeRenderer.getContext();
     const scene = renderer.presentedScene!;
     const camera = scene.getCamera();
@@ -301,14 +205,13 @@ export function addCapture(renderer: CaptureRendererParts, events: CaptureEvents
 
       xr.enabled = false; // otherwise three.js swaps in the headset camera for the backdrop
       threeRenderer.setRenderTarget(null);
-      threeRenderer.setViewport(0, 0, width, height);
-      viewport!.set(0, 0, width, height);
+      threeRenderer.setViewport(0, 0, canvas.width, canvas.height);
+      viewport!.set(0, 0, canvas.width, canvas.height);
       threeRenderer.autoClear = true;
       backdrop.picture.value = picture;
       threeRenderer.render(backdrop.scene, backdrop.camera);
       threeRenderer.autoClear = false;
       threeRenderer.render(scene, camera);
-      use();
     } finally {
       viewport!.copy(before.cameraViewport);
       threeRenderer.autoClear = before.autoClear;
@@ -316,6 +219,7 @@ export function addCapture(renderer: CaptureRendererParts, events: CaptureEvents
       threeRenderer.setRenderTarget(before.target);
       xr.enabled = before.xrEnabled;
     }
+    return canvas;
   }
 
   /** The picture must be copied now: the canvas changes with the next frame. */
@@ -334,15 +238,13 @@ export function addCapture(renderer: CaptureRendererParts, events: CaptureEvents
       if (!picture) return;
       setAvailable(true);
       const seconds = time / 1000;
-      if (recorder?.wants(seconds)) {
-        const { width, height } = recorder;
-        compose(picture, width, height, () => recorder!.addFrame(seconds));
-      }
-      if (photo) {
-        const canvas = threeRenderer.domElement;
-        compose(picture, canvas.width, canvas.height, () => photo!.resolve(toJpeg(canvas)));
-        photo = null;
-      }
+      // Half a frame of slack, so a 60 Hz phone lands on every second frame.
+      const videoFrame = recorder?.ready && seconds - recorder.last > 0.5 / FRAMES_PER_SECOND;
+      if (!photo && !videoFrame) return;
+      const canvas = compose(picture);
+      if (videoFrame) recorder!.addFrame(canvas, seconds);
+      photo?.resolve(toJpeg(canvas));
+      photo = null;
     } catch (error) {
       console.error(error); // AR itself carries on
       photo?.reject(error);
@@ -354,7 +256,7 @@ export function addCapture(renderer: CaptureRendererParts, events: CaptureEvents
     takePhoto: () => new Promise<Blob>((resolve, reject) => { photo = { resolve, reject }; }),
     startVideo() {
       if (!prepared) return;
-      const starting = createRecorder(threeRenderer, prepared);
+      const starting = createRecorder(prepared);
       recording = starting;
       starting.then((created) => {
         if (recording === starting) recorder = created;

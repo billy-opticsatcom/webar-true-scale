@@ -25,11 +25,20 @@ export function chooseArSettings(input: {
   return { modes: ['webxr', 'quick-look'], iosSrc: undefined };
 }
 
-/** Testing aid: `?ar=scene-viewer` forces one viewer. It can only narrow the allowed modes. */
-export function applyTestOverride(modes: ArMode[], search: string): ArMode[] {
+/**
+ * Testing aid: `?ar=scene-viewer` forces one viewer. It can only narrow the allowed modes,
+ * and is ignored on a device without that viewer: the QR code passes the address on, so a
+ * link for testing Android can end up on an iPhone.
+ */
+export function applyTestOverride(
+  modes: ArMode[],
+  search: string,
+  platform: Platform,
+  webxrSupported: boolean,
+): ArMode[] {
   const forced = new URLSearchParams(search).get('ar');
-  const match = modes.find((mode) => mode === forced);
-  return match ? [match] : modes;
+  const match = modes.filter((mode) => mode === forced);
+  return expectedMode(match, platform, webxrSupported) ? match : modes;
 }
 
 export interface DeviceInfo {
