@@ -94,7 +94,28 @@ export function buildCube(edge: number, name: string): Document {
   return doc;
 }
 
+/** The same cube as a visitor's file: a binary STL in mm, z up, with no unit stored in it. */
+export function buildStlCube(edge: number): Uint8Array<ArrayBuffer> {
+  const bytes = new DataView(new ArrayBuffer(84 + FACES.length * 2 * 50));
+  bytes.setUint32(80, FACES.length * 2, true);
+  let offset = 84;
+  for (const { n, u, v } of FACES) {
+    const corner = (s: number, t: number) =>
+      [0, 1, 2].map((k) => (n[k]! / 2 + u[k]! * (s - 0.5) + v[k]! * (t - 0.5) + (k === 2 ? 0.5 : 0)) * edge);
+    const [a, b, c, d] = [corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1)];
+    for (const triangle of [[a, b, c], [a, c, d]]) {
+      [n, ...triangle].flat().forEach((value, i) => bytes.setFloat32(offset + i * 4, value!, true));
+      offset += 50;
+    }
+  }
+  return new Uint8Array(bytes.buffer);
+}
+
 if (import.meta.main) {
+  const samples = new URL('../public/samples/', import.meta.url);
+  await mkdir(samples, { recursive: true });
+  await writeFile(new URL('cube-100mm.stl', samples), buildStlCube(100));
+
   for (const [id, edge] of [['cube-1m', 1], ['cube-100mm', 0.1]] as const) {
     const folder = new URL(`../public/models/${id}/`, import.meta.url);
     await mkdir(folder, { recursive: true });

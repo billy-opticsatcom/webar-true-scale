@@ -10,7 +10,7 @@ export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
   plugins: [modelPages(siteUrl)],
   build: {
-    rolldownOptions: { input: ['index.html', 'model.html'] },
+    rolldownOptions: { input: ['index.html', 'model.html', 'view/index.html'] },
     // model-viewer and three.js are about 1 MB together, loaded after the page is readable.
     chunkSizeWarningLimit: 1200,
   },

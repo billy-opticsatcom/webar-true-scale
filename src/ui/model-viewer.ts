@@ -1,17 +1,37 @@
 import { addHeightControl, type ArHeight, type ArRendererParts } from './ar-height.ts';
 
+interface ModelSceneParts {
+  models: { removeFromParent(): void }[];
+  updateFraming(): Promise<void>;
+}
+
 /**
- * Loads model-viewer, with a guard for a bug in 4.4.0: changing `scale` or
- * `orientation` while AR is closed runs code meant for an open AR session and
- * throws. Check whether the guard is still needed when upgrading.
+ * Fixes a bug in 4.4.0: framing takes the model out of the scene, waits, then puts
+ * it back. If another model was loaded during the wait, the old one stayed visible.
+ */
+export function guardFraming(scene: ModelSceneParts): void {
+  const updateFraming = scene.updateFraming;
+  scene.updateFraming = async function (this: ModelSceneParts) {
+    const framed = [...this.models];
+    await updateFraming.call(this);
+    for (const model of framed) if (!this.models.includes(model)) model.removeFromParent();
+  };
+}
+
+/**
+ * Loads model-viewer, with guards for two bugs in 4.4.0: the one above, and changing
+ * `scale` or `orientation` while AR is closed, which runs code meant for an open AR
+ * session and throws. Check whether both are still needed when upgrading.
  *
  * Returns the height control for WebXR, or null when the browser has no WebGL.
  */
 export async function loadModelViewer(): Promise<ArHeight | null> {
-  const [, { Renderer }] = await Promise.all([
+  const [, { Renderer }, { ModelScene }] = await Promise.all([
     import('@google/model-viewer'),
     import('@google/model-viewer/lib/three-components/Renderer.js'),
+    import('@google/model-viewer/lib/three-components/ModelScene.js'),
   ]);
+  guardFraming(ModelScene.prototype as unknown as ModelSceneParts);
   const { arRenderer } = Renderer.singleton;
   if (!arRenderer) return null;
   const inner = arRenderer as unknown as { onUpdateScene: () => void; isPresenting: boolean };

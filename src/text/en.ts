@@ -1,4 +1,5 @@
 import type { ArMode, ArProblem } from '../core/ar-support.ts';
+import type { FileProblem } from '../core/file-check.ts';
 
 /** All interface text. Add id.ts with the same shape for Indonesian. Model text is in models.json. */
 export const text = {
@@ -7,6 +8,8 @@ export const text = {
     title: '3D models at their real size, in your room',
     intro: 'Pick a model, turn it around, then place it on your floor with your phone. No app to install.',
     scaleNote: 'The bars share one scale, so you can compare sizes. Each tick is 1 m.',
+    ownTitle: 'View your own model',
+    ownBody: 'Open a GLB, STL or OBJ file and place it in your room. It stays on your device.',
     calibrationTitle: 'Check the scale yourself',
     calibrationIntro: 'Place a cube of known size and hold a tape measure against it.',
   },
@@ -36,6 +39,43 @@ export const text = {
     qrBody: 'AR needs a phone or tablet camera. Scan the code to continue there at the same size.',
     qrAlt: 'QR code with the address of this page',
   },
+  own: {
+    title: 'View your own model',
+    intro: 'Open a 3D file, check its size, then place it in your room.',
+    drop: 'Drop a 3D file here',
+    choose: 'Choose a file',
+    chooseAnother: 'Choose another file',
+    formats: 'GLB, STL or OBJ, up to 100 MB',
+    privacy: 'Your file stays on this device. It is never uploaded.',
+    sample: 'No file at hand? Download a 100 mm test cube (STL)',
+    opening: (name: string) => `Opening ${name}…`,
+    alt: (name: string) => `3D view of ${name}`,
+    summary: (size: string, triangles: string) => `${size}, ${triangles} triangles`,
+    unitTitle: 'What unit was the file saved in?',
+    units: { mm: 'mm', cm: 'cm', m: 'm', inch: 'inch' },
+    unitHint: 'STL and OBJ files do not say. Check that the size above looks right. CAD programs often use mm.',
+    glbHint: 'GLB files are always in metres. If the size above is wrong, change the units when you export.',
+    turnTitle: 'Which way is up?',
+    turns: { x: 'Tip forward', z: 'Tip sideways', y: 'Turn' },
+    turnHint: 'Each tap turns the model by 90°.',
+    greyHint: 'STL and OBJ files are shown in plain grey. Use GLB to keep colours and textures.',
+    heavy: 'This is a large file, so it may respond slowly. On a phone, AR may fail to open. Exporting with fewer triangles helps.',
+    sizeWarning: {
+      'too-large': 'Check your units: this model is over 10 m at true size.',
+      'too-small': 'Check your units: this model is under 1 cm at true size.',
+    },
+    qrBody: 'AR needs a phone or tablet camera. Your file is not sent along, so choose it again on the phone.',
+    problems: {
+      unsupported: 'This file type is not supported. Use a GLB, STL or OBJ file.',
+      gltf: 'A .gltf file needs other files next to it. Export as .glb instead, which holds everything in one file.',
+      cad: 'This file has to be converted first. Open it in the program that made it and export it as GLB, STL or OBJ.',
+      'too-large': 'This file is over 100 MB, which is too large for a phone. Export it with fewer triangles or smaller textures.',
+      empty: 'There are no surfaces to show in this file. Check that the model was included in the export.',
+      broken: 'This file could not be read. It may be damaged or incomplete, so try exporting it again.',
+      'external-files': 'This GLB needs other files that are not inside it. Export it again with textures included.',
+      'too-heavy': 'This model needs more memory than this device has free. Export it with fewer triangles.',
+    } satisfies Record<FileProblem, string>,
+  },
   problems: {
     desktop: '',
     'in-app-browser':
@@ -45,6 +85,8 @@ export const text = {
     'android-unsupported':
       'AR is not available here. It needs Chrome and a phone that supports Google Play Services for AR. You can still rotate the model in 3D.',
     'android-scale': 'This phone can only show the model at true size. Choose 1:1 to open AR.',
+    'android-local-file':
+      'This phone or browser cannot open your own files in AR. It needs Chrome with WebXR. You can still look at them in 3D here, and gallery models may open in AR.',
   } satisfies Record<ArProblem, string>,
   details: {
     title: 'Test details',

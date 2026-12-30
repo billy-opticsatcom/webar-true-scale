@@ -30,6 +30,7 @@ document.querySelector('#app')!.innerHTML = `
   <main class="gallery">
     <h1>${text.gallery.title}</h1>
     <p class="intro">${text.gallery.intro}</p>
+    <a class="own" href="${base}view/"><strong>${text.gallery.ownTitle}</strong><span>${text.gallery.ownBody}</span></a>
     <p class="scale-note">${text.gallery.scaleNote}</p>
     ${cards('models')}
     <h2>${text.gallery.calibrationTitle}</h2>

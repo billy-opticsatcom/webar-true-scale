@@ -8,12 +8,14 @@ export interface ArSettings {
   iosSrc: string | undefined;
 }
 
+export type ModelSource = 'gallery' | 'local-file';
+
 /**
  * Scene Viewer downloads the original file, so it cannot open a visitor's local
  * file and would ignore a custom scale. It is only offered for gallery models at 100%.
  */
 export function chooseArSettings(input: {
-  source: 'gallery' | 'local-file';
+  source: ModelSource;
   factor: number;
   iosSrc?: string | undefined;
 }): ArSettings {
@@ -57,14 +59,16 @@ export type ArProblem =
   | 'desktop'
   | 'ios-unsupported'
   | 'android-unsupported'
-  | 'android-scale';
+  | 'android-scale'
+  | 'android-local-file';
 
-export function explainMissingAr(device: DeviceInfo, modes: ArMode[]): ArProblem {
+export function explainMissingAr(device: DeviceInfo, modes: ArMode[], source: ModelSource): ArProblem {
   const platform = detectPlatform(device);
   if (platform === 'desktop') return 'desktop';
   if (isInAppBrowser(device.userAgent)) return 'in-app-browser';
   if (platform === 'ios') return 'ios-unsupported';
-  // Without WebXR, Android still has Scene Viewer, but only at 100%.
+  // Without WebXR, Android still has Scene Viewer, but only for gallery models at 100%.
+  if (source === 'local-file') return 'android-local-file';
   return modes.includes('scene-viewer') ? 'android-unsupported' : 'android-scale';
 }
 

@@ -93,6 +93,54 @@ model-viewer {
   --progress-bar-color: var(--dimension);
 }
 
+/* Own-file page */
+.stage { position: relative; min-width: 0; min-height: 0; }
+.drop {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  position: absolute;
+  inset: 16px;
+  padding: 16px;
+  border: 2px dashed var(--control);
+  border-radius: 12px;
+  background: var(--paper);
+  text-align: center;
+}
+.drop strong { font-size: 1.25rem; }
+.drop p { color: var(--muted); }
+/* A phone has no files to drag. */
+@media (hover: none) { .drop strong { display: none; } }
+.dragging .stage { outline: 3px solid var(--dimension); outline-offset: -3px; }
+.button, .chips button {
+  min-height: 44px;
+  padding-inline: 16px;
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.button.primary { min-height: 52px; padding-inline: 28px; border-color: var(--action); background: var(--action); color: var(--on-action); font-weight: 600; }
+.button:disabled { opacity: 0.6; cursor: progress; }
+.file { display: grid; gap: 8px; justify-items: start; }
+.file strong { overflow-wrap: anywhere; }
+.own {
+  display: grid;
+  gap: 2px;
+  width: fit-content;
+  margin-top: 28px;
+  padding: 14px 20px;
+  border: 1px solid var(--control);
+  border-radius: 10px;
+  background: var(--surface);
+  text-decoration: none;
+}
+.own:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.own span { color: var(--muted); }
+
 /* Shown over the camera picture in WebXR, once the model is on the floor. */
 .ar-height {
   display: none;
@@ -131,6 +179,7 @@ p { margin: 0; max-width: 60ch; }
 
 /* Readouts drawn like dimension lines on an engineering drawing. */
 .dimensions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0; }
+.dimensions[aria-busy='true'] dd { opacity: 0.4; }
 .dimensions dt { font-size: 0.875rem; color: var(--muted); }
 .dimensions dd { margin: 0; font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dimensions dd::after {

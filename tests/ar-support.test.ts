@@ -45,13 +45,14 @@ describe('device detection', () => {
   });
   it('explains why AR is missing', () => {
     const all = chooseArSettings({ source: 'gallery', factor: 1 }).modes;
-    expect(explainMissingAr(device(UA.windows, 0), all)).toBe('desktop');
-    expect(explainMissingAr(device(UA.iphone), all)).toBe('ios-unsupported');
-    expect(explainMissingAr(device(UA.iphoneInstagram), all)).toBe('in-app-browser');
-    expect(explainMissingAr(device(UA.android), all)).toBe('android-unsupported');
-    expect(explainMissingAr(device(UA.androidWebview), all)).toBe('in-app-browser');
+    expect(explainMissingAr(device(UA.windows, 0), all, 'gallery')).toBe('desktop');
+    expect(explainMissingAr(device(UA.iphone), all, 'gallery')).toBe('ios-unsupported');
+    expect(explainMissingAr(device(UA.iphoneInstagram), all, 'gallery')).toBe('in-app-browser');
+    expect(explainMissingAr(device(UA.android), all, 'gallery')).toBe('android-unsupported');
+    expect(explainMissingAr(device(UA.androidWebview), all, 'gallery')).toBe('in-app-browser');
     const scaled = chooseArSettings({ source: 'gallery', factor: 0.1 }).modes;
-    expect(explainMissingAr(device(UA.android), scaled)).toBe('android-scale');
+    expect(explainMissingAr(device(UA.android), scaled, 'gallery')).toBe('android-scale');
+    expect(explainMissingAr(device(UA.android), scaled, 'local-file')).toBe('android-local-file');
   });
   it('predicts the viewer that opens', () => {
     const all = chooseArSettings({ source: 'gallery', factor: 1 }).modes;
