@@ -1,5 +1,6 @@
 /** Header and footer shared by every page. */
 import { text } from '../text/en.ts';
+import { themeButtonHtml } from './theme.ts';
 
 const base = import.meta.env.BASE_URL;
 const t = text.site;
@@ -13,7 +14,7 @@ const MARK = `
     <path d="M3 5v14M21 5v14M3 12h18M7 8.5 3.5 12 7 15.5M17 8.5l3.5 3.5-3.5 3.5" />
   </svg>`;
 
-/** `current` is the open page. `exact` is false for pages below it, such as one model. */
+/** Call connectThemeButton once this is on the page. `current` is the open page. `exact` is false for pages below it, such as one model. */
 export function siteHeader(current: PageName, exact = true): string {
   const links = Object.entries(PAGES).map(([name, path]) => {
     const mark = name === current ? `aria-current="${exact ? 'page' : 'true'}"` : '';
@@ -24,6 +25,7 @@ export function siteHeader(current: PageName, exact = true): string {
     <header class="site">
       <a class="brand" href="${base}" aria-label="${t.home}">${MARK}<span>${text.siteName}</span></a>
       <nav aria-label="${t.navLabel}">${links.join('')}</nav>
+      ${themeButtonHtml}
     </header>`;
 }
 

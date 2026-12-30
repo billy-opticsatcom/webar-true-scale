@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --paper: #eef1ef;
   --surface: #ffffff;
   --ink: #16211f;
@@ -12,18 +12,18 @@
   --gutter: 20px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #121917;
-    --surface: #1b2422;
-    --ink: #e9eeeb;
-    --muted: #a3b0ab;
-    --line: #35413d;
-    --control: #75847f;
-    --dimension: #ff9068;
-    --action: #e9eeeb;
-    --on-action: #16211f;
-  }
+/* Set by theme.ts, from the device or the button in the header. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #121917;
+  --surface: #1b2422;
+  --ink: #e9eeeb;
+  --muted: #a3b0ab;
+  --line: #35413d;
+  --control: #75847f;
+  --dimension: #ff9068;
+  --action: #e9eeeb;
+  --on-action: #16211f;
 }
 
 * { box-sizing: border-box; }
@@ -60,18 +60,41 @@ a { color: inherit; }
   border-bottom: 1px solid var(--line);
 }
 .site a { display: flex; align-items: center; min-height: 44px; text-decoration: none; }
-.site nav { display: flex; gap: clamp(14px, 3vw, 28px); }
+.site nav { display: flex; gap: clamp(14px, 3vw, 28px); margin-left: auto; }
 .site nav a { min-width: 44px; justify-content: center; font-size: 0.9375rem; white-space: nowrap; }
 .site nav a:hover { text-decoration: underline; text-underline-offset: 6px; }
 .site nav a[aria-current] { box-shadow: inset 0 -2px var(--dimension); font-weight: 600; }
 .brand { gap: 10px; min-width: 44px; font-weight: 700; }
 .brand svg { fill: none; stroke: var(--dimension); stroke-width: 2; }
+/* The icon shows what a tap switches to, and lines up with the page edge. */
+.theme {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -11px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.theme:hover { background: var(--surface); }
+.theme svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+:root:not([data-theme='dark']) .theme .sun, :root[data-theme='dark'] .theme .moon { display: none; }
 /* The mark alone leaves room for the links on a phone. */
-@media (max-width: 559px) { .brand span { display: none; } }
-@media (max-width: 399px) {
-  .site { flex-wrap: wrap; column-gap: 4px; }
-  .site nav { gap: 10px; }
+@media (max-width: 599px) { .brand span { display: none; } }
+@media (max-width: 459px) {
+  .site { column-gap: 4px; }
+  .site nav { gap: 6px; }
   .site nav a { font-size: 0.875rem; }
+}
+/* The links get a row of their own on the narrowest phones. */
+@media (max-width: 374px) {
+  .site { flex-wrap: wrap; justify-content: space-between; }
+  .site nav { order: 1; flex-basis: 100%; justify-content: space-between; }
 }
 
 .footer {

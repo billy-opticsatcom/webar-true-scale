@@ -8,6 +8,7 @@ export const text = {
     home: 'True Scale, home',
     skip: 'Skip to content',
     navLabel: 'Main',
+    switchTheme: { light: 'Switch to light mode', dark: 'Switch to dark mode' },
     nav: { models: 'Models', view: 'Your file', guide: 'Export guide', about: 'About' },
     footer: 'A personal, non-commercial project. Works in the browser, with no app and no uploads.',
     source: 'Source code on GitHub',

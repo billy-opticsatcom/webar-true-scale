@@ -13,6 +13,7 @@ import { escapeHtml } from './html.ts';
 import { loadModelViewer } from './model-viewer.ts';
 import { capturesHtml, createShutter, shutterHtml } from './ar-shutter.ts';
 import { siteHeader } from './site.ts';
+import { connectThemeButton } from './theme.ts';
 
 const t = text.model;
 const SIDES = ['width', 'height', 'depth'] as const;
@@ -110,6 +111,7 @@ export function createArPage(app: HTMLElement, options: ArPageOptions): ArPage {
         </div>
       </section>
     </main>`;
+  connectThemeButton(app);
 
   const find = <T extends Element = HTMLElement>(selector: string) => app.querySelector<T>(selector)!;
   const viewer = find<ModelViewerElement>('model-viewer');

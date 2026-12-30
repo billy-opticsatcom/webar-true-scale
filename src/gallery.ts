@@ -3,6 +3,7 @@ import { modelFolder, models, type Model } from './core/models.ts';
 import { text } from './text/en.ts';
 import { escapeHtml } from './ui/html.ts';
 import { siteFooter, siteHeader } from './ui/site.ts';
+import { connectThemeButton } from './ui/theme.ts';
 import './styles/main.css';
 
 const base = import.meta.env.BASE_URL;
@@ -26,7 +27,8 @@ function card(model: Model, index: number): string {
 const cards = (group: Model['group']) =>
   `<ul class="cards">${models.filter((model) => model.group === group).map(card).join('')}</ul>`;
 
-document.querySelector('#app')!.innerHTML = `
+const app = document.querySelector<HTMLElement>('#app')!;
+app.innerHTML = `
   ${siteHeader('models')}
   <main class="gallery" id="content" tabindex="-1">
     <h1>${text.gallery.title}</h1>
@@ -40,3 +42,4 @@ document.querySelector('#app')!.innerHTML = `
     ${cards('calibration')}
   </main>
   ${siteFooter()}`;
+connectThemeButton(app);

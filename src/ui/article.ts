@@ -1,5 +1,6 @@
 /** Text pages: the export guide and the About page. All content comes from the text file. */
 import { siteFooter, siteHeader, type PageName } from './site.ts';
+import { connectThemeButton } from './theme.ts';
 
 /** Strings may contain HTML, because they are only ever written by us. */
 export type Block =
@@ -59,6 +60,7 @@ export function renderArticle(app: HTMLElement, page: PageName, article: Article
       </div>
     </main>
     ${siteFooter()}`.replaceAll('href="~/', `href="${base}`);
+  connectThemeButton(app);
   // The page is built after loading, so the browser could not jump to a linked section itself.
   if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }

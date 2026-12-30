@@ -1,13 +1,15 @@
 /**
  * Vite plugin: turns model.html into one static page per models.json entry, at
  * /models/<id>/, so every model has its own title, description and preview image
- * when the link is shared. The other pages share one preview image. While developing, it also saves captured previews.
+ * when the link is shared. The other pages share one preview image.
+ * Every page gets the script that sets light or dark. While developing, it also saves captured previews.
  */
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Plugin, ResolvedConfig } from 'vite';
 import type { Model } from '../src/core/models.ts';
 import { escapeHtml } from '../src/ui/html.ts';
+import { themeScript } from '../src/ui/theme.ts';
 
 export function renderModelPage(template: string, model: Model, base: string, siteUrl: string): string {
   const image = siteUrl ? `${siteUrl}${base}models/${model.id}/og.jpg` : '';
@@ -35,9 +37,10 @@ export function modelPages(siteUrl: string): Plugin {
       config = resolved;
     },
     transformIndexHtml(_, { path }) {
-      if (!siteUrl || path === '/model.html') return [];
+      const theme = { tag: 'script', children: themeScript, injectTo: 'head-prepend' as const };
+      if (!siteUrl || path === '/model.html') return [theme];
       const content = `${siteUrl}${config.base}${SHARED_IMAGE}`;
-      return [{ tag: 'meta', attrs: { property: 'og:image', content }, injectTo: 'head' as const }];
+      return [theme, { tag: 'meta', attrs: { property: 'og:image', content }, injectTo: 'head' as const }];
     },
     configureServer(server) {
       server.middlewares.use(async (request, response, next) => {
