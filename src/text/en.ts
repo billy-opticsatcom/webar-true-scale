@@ -1,10 +1,20 @@
 import type { ArMode, ArProblem } from '../core/ar-support.ts';
 import type { FileProblem } from '../core/file-check.ts';
 
-/** All interface text. Add id.ts with the same shape for Indonesian. Model text is in models.json. */
+/** All interface text. For Indonesian, add id.ts, guide.id.ts and about.id.ts with the same shapes. Model text is in models.json. */
 export const text = {
   siteName: 'True Scale',
+  site: {
+    home: 'True Scale, home',
+    skip: 'Skip to content',
+    navLabel: 'Main',
+    nav: { models: 'Models', view: 'Your file', guide: 'Export guide', about: 'About' },
+    footer: 'A personal, non-commercial project. Works in the browser, with no app and no uploads.',
+    source: 'Source code on GitHub',
+    sourceUrl: 'https://github.com/billy-opticsatcom/webar-true-scale',
+  },
   gallery: {
+    modelsTitle: 'Models',
     title: '3D models at their real size, in your room',
     intro: 'Pick a model, turn it around, then place it on your floor with your phone. No app to install.',
     scaleNote: 'The bars share one scale, so you can compare sizes. Each tick is 1 m.',
@@ -14,7 +24,6 @@ export const text = {
     calibrationIntro: 'Place a cube of known size and hold a tape measure against it.',
   },
   model: {
-    back: 'All models',
     width: 'Width',
     height: 'Height',
     depth: 'Depth',
@@ -48,6 +57,7 @@ export const text = {
     formats: 'GLB, STL or OBJ, up to 100 MB',
     privacy: 'Your file stays on this device. It is never uploaded.',
     sample: 'No file at hand? Download a 100 mm test cube (STL)',
+    guide: 'How to export from Blender or Inventor',
     opening: (name: string) => `Opening ${name}…`,
     alt: (name: string) => `3D view of ${name}`,
     summary: (size: string, triangles: string) => `${size}, ${triangles} triangles`,

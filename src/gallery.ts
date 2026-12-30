@@ -2,6 +2,7 @@ import { formatDimensions, largest } from './core/dimensions.ts';
 import { modelFolder, models, type Model } from './core/models.ts';
 import { text } from './text/en.ts';
 import { escapeHtml } from './ui/html.ts';
+import { siteFooter, siteHeader } from './ui/site.ts';
 import './styles/main.css';
 
 const base = import.meta.env.BASE_URL;
@@ -26,14 +27,16 @@ const cards = (group: Model['group']) =>
   `<ul class="cards">${models.filter((model) => model.group === group).map(card).join('')}</ul>`;
 
 document.querySelector('#app')!.innerHTML = `
-  <header class="site"><span class="brand">${text.siteName}</span></header>
-  <main class="gallery">
+  ${siteHeader('models')}
+  <main class="gallery" id="content" tabindex="-1">
     <h1>${text.gallery.title}</h1>
     <p class="intro">${text.gallery.intro}</p>
     <a class="own" href="${base}view/"><strong>${text.gallery.ownTitle}</strong><span>${text.gallery.ownBody}</span></a>
+    <h2>${text.gallery.modelsTitle}</h2>
     <p class="scale-note">${text.gallery.scaleNote}</p>
     ${cards('models')}
     <h2>${text.gallery.calibrationTitle}</h2>
     <p class="intro">${text.gallery.calibrationIntro}</p>
     ${cards('calibration')}
-  </main>`;
+  </main>
+  ${siteFooter()}`;

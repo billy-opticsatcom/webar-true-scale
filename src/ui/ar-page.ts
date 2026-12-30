@@ -11,8 +11,8 @@ import { text } from '../text/en.ts';
 import type { ArHeight } from './ar-height.ts';
 import { escapeHtml } from './html.ts';
 import { loadModelViewer } from './model-viewer.ts';
+import { siteHeader } from './site.ts';
 
-const base = import.meta.env.BASE_URL;
 const t = text.model;
 const SIDES = ['width', 'height', 'depth'] as const;
 
@@ -53,8 +53,8 @@ export function createArPage(app: HTMLElement, options: ArPageOptions): ArPage {
 
   app.className = 'model-page';
   app.innerHTML = `
-    <header class="site"><a class="brand" href="${base}">${text.siteName}</a><a href="${base}">${t.back}</a></header>
-    <main>
+    ${siteHeader(source === 'gallery' ? 'models' : 'view', source !== 'gallery')}
+    <main id="content" tabindex="-1">
       <div class="stage">
         <model-viewer ${options.viewerAttributes} ar camera-controls touch-action="pan-y"
           shadow-intensity="0.8" shadow-softness="0.7" interaction-prompt="none" ar-placement="floor">
