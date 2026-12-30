@@ -9,6 +9,16 @@ import { createArPage } from './ui/ar-page.ts';
 import './styles/main.css';
 
 const t = text.own;
+
+/**
+ * A real file input lies invisibly over the button, so a tap lands on it directly.
+ * On an iPhone, a script clicking a hidden input did not open the file chooser.
+ * No `accept` filter: phones do not know .glb and .stl, and would grey the files out.
+ */
+const fileButton = (label: string, style = '') => `
+  <label class="button file-button ${style}">
+    <span>${label}</span><input type="file" data-idle-label="${label}" />
+  </label>`;
 const app = document.querySelector<HTMLElement>('#app')!;
 
 const { viewer, ready, setDimensions, setUpdating } = createArPage(app, {
@@ -20,7 +30,7 @@ const { viewer, ready, setDimensions, setUpdating } = createArPage(app, {
   overlay: `
     <div class="drop">
       <strong>${t.drop}</strong>
-      <button type="button" class="button primary" data-choose>${t.choose}</button>
+      ${fileButton(t.choose, 'primary')}
       <p>${t.formats}</p>
     </div>`,
   intro: `
@@ -28,14 +38,14 @@ const { viewer, ready, setDimensions, setUpdating } = createArPage(app, {
     <p class="intro" data-empty>${t.intro}</p>
     <p class="notice" data-file-error role="alert" hidden></p>
     <div class="file" data-needs-model>
-      <strong data-file-name></strong>
+      <strong data-file-name tabindex="-1"></strong>
       <span class="hint" data-file-summary></span>
-      <button type="button" class="button" data-choose>${t.chooseAnother}</button>
+      ${fileButton(t.chooseAnother)}
     </div>
     <p class="notice" data-heavy hidden>${t.heavy}</p>
     <p class="hint">${t.privacy}</p>
     <p class="hint" data-empty><a href="${import.meta.env.BASE_URL}samples/cube-100mm.stl" download>${t.sample}</a></p>
-    <input type="file" hidden />`,
+    <p class="hint"><a href="${import.meta.env.BASE_URL}guide/">${t.guide}</a></p>`,
   controls: `
     <p class="notice" data-size-warning role="status" hidden></p>
     <fieldset data-needs-model>
@@ -60,7 +70,7 @@ const { viewer, ready, setDimensions, setUpdating } = createArPage(app, {
 });
 
 const find = <T extends Element = HTMLElement>(selector: string) => app.querySelector<T>(selector)!;
-const picker = find<HTMLInputElement>('input[type="file"]');
+const pickers = app.querySelectorAll<HTMLInputElement>('input[type="file"]');
 const fileError = find('[data-file-error]');
 const unitFieldset = find('[name="unit"]').closest('fieldset')!;
 
@@ -81,9 +91,9 @@ function showError(message: string): void {
 }
 
 function setBusy(name: string | null): void {
-  for (const button of app.querySelectorAll<HTMLButtonElement>('[data-choose]')) {
-    button.disabled = name !== null;
-    button.textContent = name !== null ? t.opening(name) : button.closest('.drop') ? t.choose : t.chooseAnother;
+  for (const picker of pickers) {
+    picker.disabled = name !== null;
+    picker.previousElementSibling!.textContent = name !== null ? t.opening(name) : picker.dataset.idleLabel!;
   }
 }
 
@@ -136,6 +146,7 @@ function update(): Promise<void> {
 function showModel(dimensions: Dimensions | null): void {
   setDimensions(dimensions);
   find('.drop').hidden = dimensions !== null;
+  viewer.inert = dimensions === null; // an empty 3D view is no use to keyboard users
   for (const element of app.querySelectorAll<HTMLElement>('[data-empty]')) element.hidden = dimensions !== null;
   const isGlb = file?.format === 'glb';
   unitFieldset.hidden = dimensions === null || isGlb;
@@ -180,6 +191,8 @@ async function open(chosen: File): Promise<void> {
       clear();
       throw error;
     });
+    // The button that was used is gone or disabled, so keep keyboard users in place.
+    if (document.activeElement === document.body) find('[data-file-name]').focus({ preventScroll: true });
   } catch (error) {
     // A file that cannot be read leaves the model already on screen in place.
     if (current === openNumber) report(error);
@@ -195,13 +208,13 @@ function change(): void {
   });
 }
 
-for (const button of app.querySelectorAll('[data-choose]')) button.addEventListener('click', () => picker.click());
-// No `accept` filter: phones do not know .glb and .stl, and would grey the files out.
-picker.addEventListener('change', () => {
-  const chosen = picker.files?.[0];
-  if (chosen) void open(chosen);
-  picker.value = ''; // so choosing the same file again also works
-});
+for (const picker of pickers) {
+  picker.addEventListener('change', async () => {
+    const chosen = picker.files?.[0];
+    if (chosen) await open(chosen);
+    picker.value = ''; // so choosing the same file again also works
+  });
+}
 
 for (const input of app.querySelectorAll('[name="unit"]')) input.addEventListener('change', change);
 for (const button of app.querySelectorAll<HTMLElement>('[data-turn]')) {
@@ -228,6 +241,7 @@ addEventListener('drop', (event) => {
   if (dropped) void open(dropped);
 });
 
+viewer.inert = true;
 void ready.then(async () => {
   const { ModelViewerElement } = await import('@google/model-viewer');
   // Each unit or rotation change is a new model; keeping old copies would fill a phone's memory.
