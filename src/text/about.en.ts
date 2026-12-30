@@ -46,7 +46,7 @@ export const about: Article = {
       title: 'How it was tested',
       blocks: [
         'The size calculations and file conversion have automated tests, and a script measures every gallery model against its stated size.',
-        'AR was tried on an iPhone 13 and a Realme 9 Pro+, with gallery models and with STL and GLB files opened from the phone. The cube was compared by eye with floor tiles of about 30 cm. It has not been measured with a tape yet, so there is no accuracy figure to quote.',
+        'AR was tried on an iPhone 13 and a Realme 9 Pro+, with gallery models, with STL and GLB files opened from the phone, and with the photo and video button on Android. The cube was compared by eye with floor tiles of about 30 cm. It has not been measured with a tape yet, so there is no accuracy figure to quote.',
       ],
     },
     {
@@ -77,7 +77,7 @@ export const about: Article = {
       id: 'built-with',
       title: 'Built with',
       blocks: [
-        'TypeScript, Vite, Google’s model-viewer and three.js. The satellites were modelled in Blender and the Starship display model in Autodesk Inventor. Starship is fan-made and not affiliated with SpaceX.',
+        'TypeScript, Vite, Google’s model-viewer, three.js and Mediabunny. The satellites were modelled in Blender and the Starship display model in Autodesk Inventor. Starship is fan-made and not affiliated with SpaceX.',
       ],
     },
     {

@@ -101,6 +101,7 @@ export function createArPage(app: HTMLElement, options: ArPageOptions): ArPage {
             <div><dt>${text.details.viewer}</dt><dd data-detail="viewer"></dd></div>
             <div><dt>${text.details.iphoneFile}</dt><dd data-detail="usdz"></dd></div>
             <div><dt>${text.details.status}</dt><dd data-detail="status">${text.details.statusIdle}</dd></div>
+            <div><dt>${text.details.video}</dt><dd data-detail="video">${text.details.none}</dd></div>
             <div><dt>${text.details.browser}</dt><dd>${escapeHtml(navigator.userAgent)}</dd></div>
           </dl>
         </details>

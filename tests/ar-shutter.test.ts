@@ -62,9 +62,9 @@ describe('shutter button', () => {
 });
 
 describe('video size', () => {
-  it('keeps the shape, with even sides and a short side of at most 720', () => {
+  it('keeps the shape, with sides that divide by 8 and a short side of at most 720', () => {
     expect(videoSize(1080, 2400)).toEqual({ width: 720, height: 1600 });
     expect(videoSize(2400, 1080)).toEqual({ width: 1600, height: 720 });
-    expect(videoSize(541, 1201)).toEqual({ width: 542, height: 1202 });
+    expect(videoSize(541, 1201)).toEqual({ width: 544, height: 1200 });
   });
 });

@@ -125,6 +125,9 @@ export const text = {
     status: 'AR status',
     statusIdle: 'not started',
     browser: 'Browser',
+    video: 'Last AR video',
+    videoStats: (rate: number, frames: number, skipped: number) =>
+      `${rate.toFixed(1)} frames per second (${frames} recorded, ${skipped} skipped)`,
     viewers: {
       webxr: 'WebXR (inside the browser)',
       'scene-viewer': 'Scene Viewer (Google app)',

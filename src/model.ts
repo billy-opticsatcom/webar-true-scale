@@ -15,7 +15,7 @@ const { viewer, showNotice } = createArPage(document.querySelector<HTMLElement>(
   defaultScale: model.defaultScale,
   // `?usdz=generated` makes the iPhone file in the page, to compare the size lock.
   iosSrc: model.usdz && query.get('usdz') !== 'generated' ? `${folder}model.usdz` : undefined,
-  showDetails: model.group === 'calibration' || query.has('ar') || query.has('usdz'),
+  showDetails: query.has('ar') || query.has('usdz'),
   viewerAttributes: `src="${folder}model.glb" poster="${folder}poster.webp" alt="${escapeHtml(model.alt)}"
     camera-orbit="${model.cameraOrbit ?? '35deg 68deg auto'}"`,
   intro: `<h1>${escapeHtml(model.title)}</h1><p class="intro">${escapeHtml(model.description)}</p>`,
